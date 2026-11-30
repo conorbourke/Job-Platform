@@ -74,6 +74,7 @@ const WRITING_FEATURES = new Set([
   "cv_cover_generation",
   "cv_cover_regeneration",
   "cv_brief_generation",
+  "form_fill",
 ]);
 
 function modelForFeature(settings: AdminSettings, feature: string): string {

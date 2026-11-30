@@ -712,6 +712,12 @@ export function ApplyWorkspace({
               Upload the two PDFs on the employer&apos;s site. If the form has written questions, the
               assistant below can draft the answers.
             </p>
+            <p className="text-xs text-neutral-500">
+              Got a Word (.docx) application form to send back?{" "}
+              <a href={`/form-filler?job=${app.id}`} className="font-medium text-accent-600 hover:underline">
+                Fill it in with Form Filler →
+              </a>
+            </p>
           </div>
         )}
 

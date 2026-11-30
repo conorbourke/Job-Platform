@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 
-/** Application forms are handled inside each job's Apply workspace (Send → Online form). */
+/** Old link: application forms now live in the Form Filler. */
 export default function FormsPage() {
-  redirect("/jobs");
+  redirect("/form-filler");
 }

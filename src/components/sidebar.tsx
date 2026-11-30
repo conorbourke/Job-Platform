@@ -11,6 +11,7 @@ const TABS = [
   { href: "/jobs", label: "Jobs" },
   { href: "/tracker", label: "Applied" },
   { href: "/cv-builder", label: "CV Builder" },
+  { href: "/form-filler", label: "Form Filler" },
   { href: "/templates", label: "CV & Templates" },
   { href: "/settings", label: "Settings" },
 ];

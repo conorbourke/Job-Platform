@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useDictation } from "@/components/use-dictation";
+import { VoiceTextarea } from "@/components/voice-textarea";
 import { useUndoable } from "@/components/undo-toast";
 import type { QuickCv } from "@/lib/quick-cv";
 
@@ -37,10 +37,6 @@ export function CvBuilderClient({ initialCvs, hasMaster }: { initialCvs: QuickCv
   const [latest, setLatest] = useState<QuickCv | null>(null);
   const { schedule, toast } = useUndoable();
 
-  const dictation = useDictation((text) =>
-    setBrief((b) => (b && !/\s$/.test(b) ? `${b} ${text}` : b + text).slice(0, MAX_CHARS))
-  );
-
   // Keep an unsent description if you leave the page.
   useEffect(() => {
     try {
@@ -55,7 +51,6 @@ export function CvBuilderClient({ initialCvs, hasMaster }: { initialCvs: QuickCv
   }, [brief]);
 
   async function create() {
-    dictation.stop();
     setBusy(true);
     setError(null);
     setLatest(null);
@@ -86,8 +81,6 @@ export function CvBuilderClient({ initialCvs, hasMaster }: { initialCvs: QuickCv
     );
   }
 
-  const shown = dictation.interim ? `${brief}${brief && !/\s$/.test(brief) ? " " : ""}${dictation.interim}` : brief;
-
   return (
     <div className="max-w-3xl space-y-6">
       {toast}
@@ -113,45 +106,13 @@ export function CvBuilderClient({ initialCvs, hasMaster }: { initialCvs: QuickCv
         <label htmlFor="brief" className="label">
           What&apos;s this CV for?
         </label>
-        <div className="relative">
-          <textarea
-            id="brief"
-            className={`input min-h-[9rem] pr-14 ${dictation.listening ? "ring-2 ring-red-300" : ""}`}
-            placeholder="e.g. Skipper in the BVI on 50-60ft catamarans, focus on skippering skills and include all relevant licences."
-            maxLength={MAX_CHARS}
-            value={shown}
-            readOnly={dictation.listening}
-            onChange={(e) => setBrief(e.target.value)}
-          />
-          {dictation.supported && (
-            <button
-              type="button"
-              onClick={dictation.listening ? dictation.stop : dictation.start}
-              className={`absolute right-2 top-2 flex h-10 w-10 items-center justify-center rounded-full text-lg transition-colors ${
-                dictation.listening
-                  ? "animate-pulse bg-red-600 text-white"
-                  : "bg-neutral-100 text-neutral-700 hover:bg-neutral-200"
-              }`}
-              aria-label={dictation.listening ? "Stop voice input" : "Speak instead of typing"}
-              title={dictation.listening ? "Stop" : "Speak"}
-            >
-              {dictation.listening ? "■" : "🎤"}
-            </button>
-          )}
-        </div>
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-neutral-400">
-          <span>
-            {dictation.listening
-              ? "Listening… tap ■ when you're done."
-              : dictation.supported
-                ? "Tap 🎤 to talk, or type."
-                : "Type here, or use your keyboard's mic to dictate."}
-          </span>
-          <span>
-            {brief.length}/{MAX_CHARS}
-          </span>
-        </div>
-        {dictation.error && <p className="text-xs text-red-600">{dictation.error}</p>}
+        <VoiceTextarea
+          id="brief"
+          value={brief}
+          onChange={setBrief}
+          maxLength={MAX_CHARS}
+          placeholder="e.g. Skipper in the BVI on 50-60ft catamarans, focus on skippering skills and include all relevant licences."
+        />
 
         {!brief.trim() && (
           <div className="space-y-1">

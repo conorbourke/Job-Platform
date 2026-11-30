@@ -49,7 +49,7 @@ const ZERO_MARGIN: PdfMargin = { top: "0", bottom: "0", left: "0", right: "0" };
  */
 export async function renderHtmlToPdf(
   html: string,
-  opts: { margin?: PdfMargin } = {}
+  opts: { margin?: PdfMargin; waitForSelector?: string } = {}
 ): Promise<Uint8Array> {
   const accountId = CLOUDFLARE_ACCOUNT_ID;
   const token = process.env.CLOUDFLARE_API_TOKEN;
@@ -63,6 +63,14 @@ export async function renderHtmlToPdf(
       printBackground: true,
       margin: opts.margin ?? ZERO_MARGIN,
     },
+    // Pages that draw themselves with JavaScript (e.g. a Word file rendered
+    // in the browser) signal they're ready by adding this element.
+    ...(opts.waitForSelector
+      ? {
+          gotoOptions: { waitUntil: "networkidle0", timeout: 45000 },
+          waitForSelector: { selector: opts.waitForSelector, timeout: 45000 },
+        }
+      : {}),
   });
 
   // Browser Rendering trips rate limits easily on the free tier, and each
