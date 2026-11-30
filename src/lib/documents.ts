@@ -20,7 +20,7 @@ import type {
 
 // Per-page PDF margin for CV & cover: horizontal 0 (templates pad the sides),
 // vertical 18mm so every page — including page 2+ — has top/bottom spacing.
-const DOC_MARGIN = { top: "18mm", bottom: "18mm", left: "0", right: "0" };
+export const DOC_MARGIN = { top: "18mm", bottom: "18mm", left: "0", right: "0" };
 
 /** Format a date the way the cover letter shows it, e.g. "24 June 2026". */
 function formatCoverDate(d: Date): string {
@@ -260,7 +260,7 @@ interface AiCvOutput {
 
 // AI prose loves em dashes, which reads as machine-written. Swap them for
 // commas so tailored text looks human. (En dashes in date ranges are untouched.)
-function deDash(s: string): string {
+export function deDash(s: string): string {
   return s.replace(/\s*—\s*/g, ", ");
 }
 
