@@ -68,34 +68,71 @@ async function saveSettingsPatch(profileId: string, patch: Partial<UserSettings>
 
 /* ------------------------------ Facts about me ------------------------------ */
 
-const FACTS_MAX = 2000;
-
 function FactsSettings({ profile }: { profile: Profile }) {
-  const [facts, setFacts] = useState(profile.settings?.ai_facts ?? "");
-  const saved = useRef(profile.settings?.ai_facts ?? "");
+  return (
+    <>
+      <SettingsTextBox
+        profile={profile}
+        field="ai_facts"
+        max={2000}
+        rows="min-h-[7rem]"
+        title="Facts the AI must always get right"
+        description="Given to the AI every time it writes your CV, cover letter, email, form answers or interview prep. These win over anything in your templates."
+        placeholder={"One fact per line, e.g.\nDegree completed with First Class Honours (not ongoing).\nFull UK driving licence."}
+      />
+      <SettingsTextBox
+        profile={profile}
+        field="career_records"
+        max={8000}
+        rows="min-h-[14rem] font-mono text-xs"
+        title="Experience records"
+        description="Detailed records the AI can draw on when relevant, such as sea time: charter weeks per year, boat types and sizes, cruising areas. It may quote and add up these figures but never inflate them."
+        placeholder={"e.g.\nCharter skippering, Mediterranean\n2019 - 20 charter weeks - catamarans 42-50ft - Croatia\n..."}
+      />
+    </>
+  );
+}
+
+function SettingsTextBox({
+  profile,
+  field,
+  max,
+  rows,
+  title,
+  description,
+  placeholder,
+}: {
+  profile: Profile;
+  field: "ai_facts" | "career_records";
+  max: number;
+  rows: string;
+  title: string;
+  description: string;
+  placeholder: string;
+}) {
+  const initial = profile.settings?.[field] ?? "";
+  const [value, setValue] = useState(initial);
+  const saved = useRef(initial);
   const [state, setState] = useState<"idle" | "saving" | "saved" | "error">("idle");
 
   async function save() {
-    const value = facts.trim();
-    if (value === saved.current.trim()) return;
+    const v = value.trim();
+    if (v === saved.current.trim()) return;
     setState("saving");
-    const ok = await saveSettingsPatch(profile.id, { ai_facts: value });
-    if (ok) saved.current = value;
+    const ok = await saveSettingsPatch(profile.id, { [field]: v });
+    if (ok) saved.current = v;
     setState(ok ? "saved" : "error");
   }
 
   return (
-    <Section
-      title="Facts the AI must always get right"
-      description="Given to the AI every time it writes your CV, cover letter, email, form answers or interview prep. These win over anything in your templates."
-    >
+    <Section title={title} description={description}>
       <textarea
-        className="input min-h-[7rem]"
-        maxLength={FACTS_MAX}
-        placeholder={"One fact per line, e.g.\nDegree completed with First Class Honours (not ongoing).\nFull UK driving licence."}
-        value={facts}
+        className={`input ${rows}`}
+        maxLength={max}
+        placeholder={placeholder}
+        value={value}
         onChange={(e) => {
-          setFacts(e.target.value);
+          setValue(e.target.value);
           setState("idle");
         }}
         onBlur={save}
@@ -108,7 +145,7 @@ function FactsSettings({ profile }: { profile: Profile }) {
           {state === "idle" && "Saves when you click away."}
         </span>
         <span>
-          {facts.length}/{FACTS_MAX}
+          {value.length}/{max}
         </span>
       </p>
     </Section>

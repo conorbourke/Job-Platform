@@ -45,6 +45,7 @@ export interface UserSettings {
   ics_enabled?: boolean; // default true
   auto_tailor?: boolean; // default false: pre-generate CVs for good matches on the Jobs page
   ai_facts?: string; // "always true" facts about you, given to every AI prompt that writes about you
+  career_records?: string; // experience records (e.g. sea time logs) the AI may draw on
   default_sort?: "standard" | "newest";
 }
 
