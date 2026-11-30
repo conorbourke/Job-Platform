@@ -10,6 +10,8 @@ export const QUALIFICATION_RULE =
 
 /** Longest facts text we pass to the model. */
 export const MAX_FACTS_CHARS = 2000;
+/** Longest experience-records text (sea time logs etc.) we pass to the model. */
+export const MAX_RECORDS_CHARS = 8000;
 
 /**
  * The candidate's own "always true" facts as a prompt block, or "" if none.
@@ -21,12 +23,28 @@ export function factsBlock(facts: string | null | undefined): string {
   return `CANDIDATE FACTS (written by the candidate, always true; they override anything in the CV templates, notes or previous versions that conflicts with them, including the tense of qualifications):\n${text}`;
 }
 
-/** Load the facts block for a user (empty string when none are set). */
+/**
+ * The candidate's experience records (e.g. sea time: charter weeks per year,
+ * vessel types and cruising areas) as a prompt block, or "" if none. Real,
+ * verified detail the CV may draw on; never to be inflated.
+ */
+export function recordsBlock(records: string | null | undefined): string {
+  const text = (records ?? "").trim().slice(0, MAX_RECORDS_CHARS);
+  if (!text) return "";
+  return `CANDIDATE'S EXPERIENCE RECORDS (real, written by the candidate, e.g. sea time logs). Use them as evidence where relevant to the role: you may quote totals, vessel types/sizes, cruising areas and year ranges, and you may add up figures, but never round up, inflate or invent anything not shown here. Where a total is stated and your own sum differs, use the sum of the lines:\n${text}`;
+}
+
+/**
+ * Everything the candidate has told the AI about themselves outside the CV:
+ * "always true" facts plus experience records. Empty string when neither is set.
+ */
 export async function loadFactsBlock(supabase: SupabaseClient, userId: string): Promise<string> {
   const { data } = await supabase
     .from("profiles")
     .select("settings")
     .eq("id", userId)
     .maybeSingle<{ settings: UserSettings | null }>();
-  return factsBlock(data?.settings?.ai_facts);
+  return [factsBlock(data?.settings?.ai_facts), recordsBlock(data?.settings?.career_records)]
+    .filter(Boolean)
+    .join("\n\n");
 }
