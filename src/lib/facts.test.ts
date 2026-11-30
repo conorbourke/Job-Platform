@@ -38,6 +38,8 @@ describe("recordsBlock", () => {
   it("passes records through with a no-inflation instruction", () => {
     const block = recordsBlock("2019 - Charter weeks 20 - (Catamarans 42ft - 50ft)");
     expect(block).toMatch(/never round up, inflate or invent/);
+    expect(block).toMatch(/part of that position/);
+    expect(block).toMatch(/never present it as a separate job/);
     expect(block.endsWith("2019 - Charter weeks 20 - (Catamarans 42ft - 50ft)")).toBe(true);
   });
 
