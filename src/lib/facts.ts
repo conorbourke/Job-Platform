@@ -31,7 +31,7 @@ export function factsBlock(facts: string | null | undefined): string {
 export function recordsBlock(records: string | null | undefined): string {
   const text = (records ?? "").trim().slice(0, MAX_RECORDS_CHARS);
   if (!text) return "";
-  return `CANDIDATE'S EXPERIENCE RECORDS (real, written by the candidate, e.g. sea time logs). Use them as evidence where relevant to the role: you may quote totals, vessel types/sizes, cruising areas and year ranges, and you may add up figures, but never round up, inflate or invent anything not shown here. Where a total is stated and your own sum differs, use the sum of the lines:\n${text}`;
+  return `CANDIDATE'S EXPERIENCE RECORDS (real, written by the candidate, e.g. sea time logs). Use them as evidence where relevant to the role: you may quote totals, vessel types/sizes, cruising areas and year ranges, and you may add up figures, but never round up, inflate or invent anything not shown here. Where a total is stated and your own sum differs, use the sum of the lines. When a record belongs to one of the candidate's existing positions (it names the same employer or says which role it is part of), treat it as part of that position: draw on it for that position's responsibilities and achievements when it is relevant to the target role, and never present it as a separate job:\n${text}`;
 }
 
 /**
