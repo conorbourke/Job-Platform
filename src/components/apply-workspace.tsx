@@ -8,6 +8,7 @@ import { AttachmentsSection } from "@/components/attachments-section";
 import { FormCompletion } from "@/components/form-completion";
 import { SuitabilityBadge } from "@/components/suitability-badge";
 import { useUndoable } from "@/components/undo-toast";
+import { VoiceTextarea } from "@/components/voice-textarea";
 import {
   deadlineLabel,
   gmailComposeLink,
@@ -579,19 +580,19 @@ export function ApplyWorkspace({
                 className="btn-ghost text-sm">Preview letter ↗</a>
             </div>
             <div>
-              <label className="label">Not quite right? Say what to change</label>
-              <div className="flex gap-2">
-                <input className="input" value={regenComment}
-                  placeholder="e.g. lead with events experience, shorter About Me"
-                  onChange={(e) => setRegenComment(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" && regenComment.trim() && !generating) generate(true);
-                  }} />
-                <button onClick={() => generate(true)} disabled={generating || !regenComment.trim()}
-                  className="btn-secondary shrink-0">
-                  {generating ? "Rewriting…" : "Regenerate"}
-                </button>
-              </div>
+              <label className="label" htmlFor="regen-comment">Not quite right? Say what to change</label>
+              <VoiceTextarea
+                id="regen-comment"
+                value={regenComment}
+                onChange={setRegenComment}
+                className="min-h-[5rem]"
+                disabled={generating}
+                placeholder="e.g. lead with events experience, shorter About Me, remove the line about Dublin from the cover letter"
+              />
+              <button onClick={() => generate(true)} disabled={generating || !regenComment.trim()}
+                className="btn-secondary mt-2">
+                {generating ? "Rewriting…" : "Regenerate"}
+              </button>
             </div>
           </div>
         )}
@@ -615,10 +616,15 @@ export function ApplyWorkspace({
                     ))}
                   </select>
                 </div>
-                <div>
-                  <label className="label">Anything the AI should use</label>
-                  <input className="input" placeholder="Optional" value={aiNotes}
-                    onChange={(e) => setAiNotes(e.target.value)} />
+                <div className="sm:col-span-2">
+                  <label className="label" htmlFor="ai-notes">Anything the AI should use</label>
+                  <VoiceTextarea
+                    id="ai-notes"
+                    value={aiNotes}
+                    onChange={setAiNotes}
+                    className="min-h-[4rem]"
+                    placeholder="Optional, e.g. mention I can start in January"
+                  />
                 </div>
                 <label className="flex items-center gap-2 text-sm text-neutral-700 sm:col-span-2">
                   <input type="checkbox" className="h-4 w-4 accent-indigo-600"
