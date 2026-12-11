@@ -29,5 +29,17 @@ export async function sendEmail(opts: {
       contentType: a.contentType,
     })),
   });
-  if (error) throw new Error(`Resend error: ${error.message}`);
+  if (error) throw new Error(friendlyResendError(error.message));
+}
+
+/**
+ * Resend accounts without a verified domain can only email the address the
+ * account was opened with. Say that plainly, with the fix.
+ */
+export function friendlyResendError(message: string): string {
+  const testing = message.match(/only send testing emails to your own email address \(([^)\s]+)\)/i);
+  if (testing) {
+    return `Resend is in test mode, so it can only send to ${testing[1]}. Set your notification email in Settings to ${testing[1]} (or verify a domain in Resend). You can download the calendar invite instead.`;
+  }
+  return `Resend error: ${message}`;
 }

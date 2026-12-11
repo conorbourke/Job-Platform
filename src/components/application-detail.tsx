@@ -215,13 +215,19 @@ export function ApplicationDetail({
           <h3 className="mb-2 text-sm font-semibold text-neutral-700">Interviews</h3>
           <ul className="space-y-1.5 text-sm">
             {interviews.map((iv) => (
-              <li key={iv.id} className="flex items-center justify-between rounded-lg bg-neutral-50 px-3 py-2">
-                <span>
+              <li key={iv.id} className="flex items-center justify-between gap-2 rounded-lg bg-neutral-50 px-3 py-2">
+                <span className="min-w-0">
                   {formatDateTime(iv.scheduled_at)}
                   {iv.type ? ` · ${iv.type}` : ""}
                   {iv.location_text ? ` · ${iv.location_text}` : ""}
                 </span>
-                {iv.ics_sent_at && <span title="Invite sent">📨</span>}
+                <span className="flex shrink-0 items-center gap-2">
+                  {iv.ics_sent_at && <span title="Invite emailed">📨</span>}
+                  <a href={`/api/interviews/${iv.id}/ics`} className="text-xs font-medium text-accent-600 hover:underline"
+                    title="Add to your calendar">
+                    📅 Add to calendar
+                  </a>
+                </span>
               </li>
             ))}
           </ul>

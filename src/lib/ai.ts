@@ -140,10 +140,21 @@ export async function aiComplete(opts: AiCallOptions): Promise<string> {
 /** aiComplete + JSON.parse with fence stripping, for structured outputs. */
 export async function aiJson<T>(opts: AiCallOptions): Promise<T> {
   const raw = await aiComplete(opts);
-  return parseJson<T>(raw);
+  try {
+    return parseJson<T>(raw);
+  } catch {
+    // Usually a reply cut off mid-way or wrapped in prose: ask once more, firmly.
+    const retry = await aiComplete({
+      ...opts,
+      system: `${opts.system}\n\nIMPORTANT: Reply with ONE complete, valid JSON value and nothing else: no commentary, no code fences. Keep it concise enough to finish.`,
+      maxOutputTokens: Math.max(opts.maxOutputTokens ?? 4096, 8000),
+    });
+    return parseJson<T>(retry);
+  }
 }
 
-function parseJson<T>(raw: string): T {
+/** Parse model output as JSON: strips code fences, stray prose and trailing commas. */
+export function parseJson<T>(raw: string): T {
   const cleaned = raw
     .trim()
     .replace(/^```(?:json)?\s*/i, "")
@@ -158,7 +169,12 @@ function parseJson<T>(raw: string): T {
     const close = cleaned[start] === "[" ? "]" : "}";
     const end = cleaned.lastIndexOf(close);
     if (start !== -1 && end > start) {
-      return JSON.parse(cleaned.slice(start, end + 1)) as T;
+      const slice = cleaned.slice(start, end + 1);
+      try {
+        return JSON.parse(slice) as T;
+      } catch {
+        return JSON.parse(slice.replace(/,\s*([}\]])/g, "$1")) as T; // trailing commas
+      }
     }
     throw new Error("AI did not return valid JSON");
   }

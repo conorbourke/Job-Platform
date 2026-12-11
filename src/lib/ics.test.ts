@@ -52,3 +52,18 @@ describe("buildIcs — Gmail add-to-calendar card requirements", () => {
     expect(escaped).toContain("SUMMARY:Acme\\, Inc\\; round 1");
   });
 });
+
+describe("buildIcs PUBLISH", () => {
+  it("makes a plain event file without organizer/attendee", () => {
+    const ics = buildIcs({
+      uid: "abc@test",
+      start: new Date("2026-12-15T10:00:00Z"),
+      summary: "Interview: Marine Officer",
+      method: "PUBLISH",
+    });
+    expect(ics).toContain("METHOD:PUBLISH");
+    expect(ics).not.toContain("ATTENDEE");
+    expect(ics).not.toContain("ORGANIZER");
+    expect(ics).toContain("DTSTART:20261215T100000Z");
+  });
+});

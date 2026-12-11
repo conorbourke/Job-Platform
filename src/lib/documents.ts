@@ -167,6 +167,7 @@ export async function generateCompanyBrief(
     supabase,
     userId,
     feature: "company_brief",
+    maxOutputTokens: 8000, // full PDFs' worth of sections; avoid cut-off JSON
     system:
       'You write concise company & role briefs for a job candidate. Return JSON: {"sections":[{"heading":string,"paragraphs":[string],"bullets":[string]}]}. Sections to cover: "Company overview" (what they do, size/market position as far as can be inferred — say when you are inferring), "The role" (what the job actually involves), "Why this role fits" (angles the candidate can use), "Key things to verify" (facts to check before interview). Be specific to the provided context; do not invent precise figures. ' + QUALIFICATION_RULE,
     user: contextPrompt(ctx) + (facts ? `\n\n${facts}` : ""),
@@ -212,6 +213,7 @@ export async function generateInterviewPrep(
     supabase,
     userId,
     feature: "interview_prep",
+    maxOutputTokens: 8000, // full PDFs' worth of sections; avoid cut-off JSON
     system:
       'You prepare candidates for job interviews. Return JSON: {"sections":[{"heading":string,"paragraphs":[string],"bullets":[string]}]}. Sections: "Likely interview questions" (8-12, tailored to the job description), "Strong answer angles" (how to frame experience for the top 4-5 questions), "Questions to ask them" (5-6 sharp ones), "Logistics & reminders" (anything from the email thread: names, times, format). ' + QUALIFICATION_RULE,
     user:
