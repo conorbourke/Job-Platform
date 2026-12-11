@@ -29,6 +29,7 @@ export function ScheduleInterview({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [warnings, setWarnings] = useState<string[] | null>(null);
+  const [savedId, setSavedId] = useState<string | null>(null);
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
@@ -53,6 +54,7 @@ export function ScheduleInterview({
     const json = await res.json();
     if (json.warnings?.length) {
       // Interview saved, but a follow-up step had issues — let the user read them.
+      setSavedId(json.interview?.id ?? null);
       setWarnings(json.warnings);
       return;
     }
@@ -65,12 +67,17 @@ export function ScheduleInterview({
         className={`${box} space-y-3 rounded-xl border border-amber-200 bg-white p-4`}
         onClick={(e) => e.stopPropagation()}
       >
-        <p className="text-sm font-semibold text-amber-700">Scheduled, with warnings</p>
+        <p className="text-sm font-semibold text-amber-700">Scheduled. A couple of extras didn&apos;t work:</p>
         <ul className="list-disc pl-4 text-xs text-neutral-600">
           {warnings.map((w, i) => (
             <li key={i}>{w}</li>
           ))}
         </ul>
+        {savedId && (
+          <a href={`/api/interviews/${savedId}/ics`} className="btn-primary w-full text-center">
+            📅 Download calendar invite
+          </a>
+        )}
         <button onClick={onSaved} className="btn-secondary w-full">
           OK
         </button>

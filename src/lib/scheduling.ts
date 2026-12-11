@@ -101,18 +101,12 @@ export async function processScheduledInterview(
   const toEmail = profile?.notification_email;
   if (icsEnabled && toEmail) {
     try {
-      const summary = `Interview: ${application.job_title}${company ? ` at ${company.name}` : ""}`;
+      const { summary, description } = inviteDetails(application, company, interview);
       const ics = buildIcs({
         uid: `${interview.id}@${APP_NAME}`,
         start: new Date(interview.scheduled_at),
         summary,
-        description: [
-          interview.type ? `Type: ${interview.type}` : "",
-          application.job_url ? `Job: ${application.job_url}` : "",
-          `Managed in ${APP_NAME}`,
-        ]
-          .filter(Boolean)
-          .join("\n"),
+        description,
         location: interview.location_text ?? undefined,
         attendeeEmail: toEmail,
         attendeeName: profile?.name || toEmail,
@@ -166,6 +160,24 @@ export async function processScheduledInterview(
   }
 
   return { briefs_generated: !!(brief || prep), ics_sent: icsSent, warnings };
+}
+
+/** Calendar title and notes for an interview. */
+export function inviteDetails(
+  application: Pick<Application, "job_title" | "job_url">,
+  company: Pick<Company, "name"> | null,
+  interview: Pick<Interview, "type">
+): { summary: string; description: string } {
+  return {
+    summary: `Interview: ${application.job_title}${company ? ` at ${company.name}` : ""}`,
+    description: [
+      interview.type ? `Type: ${interview.type}` : "",
+      application.job_url ? `Job: ${application.job_url}` : "",
+      `Managed in ${APP_NAME}`,
+    ]
+      .filter(Boolean)
+      .join("\n"),
+  };
 }
 
 /** Documents older than ~30 days before this interview belong to a previous stage. */

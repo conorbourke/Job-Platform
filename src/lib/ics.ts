@@ -34,9 +34,11 @@ export interface IcsEvent {
   description?: string;
   location?: string;
   organizerEmail?: string;
-  attendeeEmail: string;
+  attendeeEmail?: string; // required for REQUEST (emailed invite)
   attendeeName?: string;
   sequence?: number; // bump on reschedule
+  /** REQUEST (default): an emailed invite. PUBLISH: a plain event file to open/import. */
+  method?: "REQUEST" | "PUBLISH";
 }
 
 export function buildIcs(ev: IcsEvent): string {
@@ -47,7 +49,7 @@ export function buildIcs(ev: IcsEvent): string {
     `PRODID:-//${APP_NAME}//EN`,
     "VERSION:2.0",
     "CALSCALE:GREGORIAN",
-    "METHOD:REQUEST",
+    `METHOD:${ev.method ?? "REQUEST"}`,
     "BEGIN:VEVENT",
     `UID:${ev.uid}`,
     `DTSTAMP:${icsDate(new Date())}`,
@@ -56,8 +58,12 @@ export function buildIcs(ev: IcsEvent): string {
     `SUMMARY:${escapeText(ev.summary)}`,
     ...(ev.description ? [`DESCRIPTION:${escapeText(ev.description)}`] : []),
     ...(ev.location ? [`LOCATION:${escapeText(ev.location)}`] : []),
-    `ORGANIZER;CN=${APP_NAME}:mailto:${organizer}`,
-    `ATTENDEE;CN=${escapeText(ev.attendeeName ?? ev.attendeeEmail)};ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=TRUE:mailto:${ev.attendeeEmail}`,
+    ...(ev.method === "PUBLISH"
+      ? []
+      : [
+          `ORGANIZER;CN=${APP_NAME}:mailto:${organizer}`,
+          `ATTENDEE;CN=${escapeText(ev.attendeeName ?? ev.attendeeEmail ?? "")};ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=TRUE:mailto:${ev.attendeeEmail ?? organizer}`,
+        ]),
     `SEQUENCE:${ev.sequence ?? 0}`,
     "STATUS:CONFIRMED",
     "TRANSP:OPAQUE",
