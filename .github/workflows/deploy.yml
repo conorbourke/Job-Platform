@@ -46,8 +46,32 @@ jobs:
       - name: Build (OpenNext for Cloudflare)
         run: npx opennextjs-cloudflare build
 
+      # The app's Worker is "dashboard" (renamed from "jobs" in the Cloudflare
+      # dashboard so its secrets came with it). Deploying under a name that
+      # doesn't exist yet would create an empty Worker without any secrets, so
+      # stop here until the rename has been done.
+      - name: Check the dashboard Worker exists
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || 'eebaaf223ab9ae666f8c5d8461268695' }}
+        run: |
+          code=$(curl -s -o /dev/null -w "%{http_code}" \
+            -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/dashboard/settings")
+          if [ "$code" != "200" ]; then
+            echo "::error::No Worker called 'dashboard' yet (HTTP $code). In Cloudflare: Workers & Pages > jobs > Settings > rename it to 'dashboard', then re-run this workflow."
+            exit 1
+          fi
+
       - name: Deploy to Cloudflare Workers
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || 'eebaaf223ab9ae666f8c5d8461268695' }}
         run: npx wrangler deploy
+
+      # Keep the old jobs.… address working: a tiny Worker that forwards to the new one.
+      - name: Deploy old-address forwarder
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || 'eebaaf223ab9ae666f8c5d8461268695' }}
+        run: npx wrangler deploy --config redirect-worker/wrangler.jsonc

@@ -1,9 +1,11 @@
 {
   // Cloudflare Workers configuration for the OpenNext adapter.
-  // `name` matches the connected Cloudflare Workers Builds service ("jobs").
+  // `name` is the Worker, and also the workers.dev address:
+  // https://dashboard.conorbourke.workers.dev
   // The user-facing app name lives separately in src/config.ts (APP_NAME).
+  // The old address (jobs.…) is forwarded by redirect-worker/.
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "jobs",
+  "name": "dashboard",
   "main": ".open-next/worker.js",
   "compatibility_date": "2025-05-05",
   "compatibility_flags": ["nodejs_compat"],

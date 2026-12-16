@@ -1,0 +1,8 @@
+{
+  // Tiny Worker that keeps the old "jobs" address working by forwarding to
+  // the "dashboard" Worker. Deployed by .github/workflows/deploy.yml.
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "jobs",
+  "main": "index.js",
+  "compatibility_date": "2025-05-05"
+}
