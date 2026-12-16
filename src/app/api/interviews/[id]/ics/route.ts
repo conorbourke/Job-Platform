@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { APP_NAME } from "@/config";
+import { APP_SLUG } from "@/config";
 import { buildIcs } from "@/lib/ics";
 import { inviteDetails } from "@/lib/scheduling";
 import type { Application, Company, Interview } from "@/lib/types";
@@ -28,7 +28,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
 
   const { summary, description } = inviteDetails(application, company, interview);
   const ics = buildIcs({
-    uid: `${interview.id}@${APP_NAME}`,
+    uid: `${interview.id}@${APP_SLUG}`,
     start: new Date(interview.scheduled_at),
     summary,
     description,

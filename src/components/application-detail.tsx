@@ -128,7 +128,7 @@ export function ApplicationDetail({
     `the chance to discuss how my experience could help.\n\nKind regards,`;
 
   return (
-    <aside className="card fixed inset-0 z-40 overflow-y-auto rounded-none p-5 lg:sticky lg:inset-auto lg:top-8 lg:z-auto lg:max-h-[calc(100vh-4rem)] lg:w-[26rem] lg:shrink-0 lg:rounded-xl">
+    <aside className="card fixed inset-0 z-40 overflow-y-auto rounded-none p-5 lg:sticky lg:inset-auto lg:top-28 lg:z-auto lg:max-h-[calc(100vh-8rem)] lg:w-[26rem] lg:shrink-0 lg:rounded-xl">
       {/* Header */}
       <div className="mb-4 flex items-start justify-between gap-3">
         <div className="min-w-0">

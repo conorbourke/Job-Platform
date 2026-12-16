@@ -1,7 +1,7 @@
 import JSZip from "jszip";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { APP_NAME } from "@/config";
+import { APP_SLUG } from "@/config";
 
 const TABLES = [
   "profiles",
@@ -52,7 +52,7 @@ export async function GET() {
   return new NextResponse(Buffer.from(bytes), {
     headers: {
       "Content-Type": "application/zip",
-      "Content-Disposition": `attachment; filename="${APP_NAME}-export.zip"`,
+      "Content-Disposition": `attachment; filename="${APP_SLUG}-export.zip"`,
     },
   });
 }

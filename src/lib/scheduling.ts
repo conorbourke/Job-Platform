@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { APP_NAME } from "@/config";
+import { APP_NAME, APP_SLUG } from "@/config";
 import {
   downloadDocumentBytes,
   generateCompanyBrief,
@@ -103,7 +103,7 @@ export async function processScheduledInterview(
     try {
       const { summary, description } = inviteDetails(application, company, interview);
       const ics = buildIcs({
-        uid: `${interview.id}@${APP_NAME}`,
+        uid: `${interview.id}@${APP_SLUG}`,
         start: new Date(interview.scheduled_at),
         summary,
         description,
