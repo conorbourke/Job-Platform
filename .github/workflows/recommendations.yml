@@ -5,7 +5,7 @@ name: Daily job recommendations
 #
 # Requires two GitHub repo secrets:
 #   CRON_SECRET  – same value as the Worker's CRON_SECRET secret
-#   APP_BASE_URL – e.g. https://jobs.conorbourke.workers.dev  (optional; a
+#   APP_BASE_URL – e.g. https://dashboard.conorbourke.workers.dev  (optional; a
 #                  default is used if unset)
 
 on:
@@ -22,7 +22,7 @@ jobs:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
           APP_BASE_URL: ${{ secrets.APP_BASE_URL }}
         run: |
-          BASE="${APP_BASE_URL:-https://jobs.conorbourke.workers.dev}"
+          BASE="${APP_BASE_URL:-https://dashboard.conorbourke.workers.dev}"
           echo "Triggering daily recommendations at $BASE"
           code=$(curl -s -o /tmp/out.json -w "%{http_code}" \
             -H "Authorization: Bearer $CRON_SECRET" \
