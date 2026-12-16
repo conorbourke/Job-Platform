@@ -1,4 +1,4 @@
-import { APP_NAME, SUPPORT_EMAIL } from "@/config";
+import { APP_NAME, APP_SLUG, SUPPORT_EMAIL } from "@/config";
 
 /**
  * Standards-compliant iCalendar invite (RFC 5545).
@@ -46,7 +46,7 @@ export function buildIcs(ev: IcsEvent): string {
   const organizer = ev.organizerEmail ?? SUPPORT_EMAIL;
   const lines = [
     "BEGIN:VCALENDAR",
-    `PRODID:-//${APP_NAME}//EN`,
+    `PRODID:-//${APP_SLUG}//EN`,
     "VERSION:2.0",
     "CALSCALE:GREGORIAN",
     `METHOD:${ev.method ?? "REQUEST"}`,
@@ -61,7 +61,7 @@ export function buildIcs(ev: IcsEvent): string {
     ...(ev.method === "PUBLISH"
       ? []
       : [
-          `ORGANIZER;CN=${APP_NAME}:mailto:${organizer}`,
+          `ORGANIZER;CN="${APP_NAME}":mailto:${organizer}`,
           `ATTENDEE;CN=${escapeText(ev.attendeeName ?? ev.attendeeEmail ?? "")};ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=TRUE:mailto:${ev.attendeeEmail ?? organizer}`,
         ]),
     `SEQUENCE:${ev.sequence ?? 0}`,

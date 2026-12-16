@@ -16,6 +16,7 @@ const PUBLIC_PAGES = new Set(["/login"]);
 const PUBLIC_API_PREFIXES = [
   "/api/auth/pin", // the PIN sign-in itself (lockout enforced in the database)
   "/api/cron/", // scheduled jobs, protected by CRON_SECRET
+  "/api/fitness/ingest", // health data from an iPhone Shortcut, protected by its own token
 ];
 
 export async function middleware(request: NextRequest) {
@@ -85,12 +86,6 @@ export async function middleware(request: NextRequest) {
 
   // Signed in as anyone other than the owner counts as not signed in.
   if (!isOwner) return deny(user ? "not_allowed" : undefined);
-
-  if (path === "/") {
-    const url = request.nextUrl.clone();
-    url.pathname = "/dashboard";
-    return NextResponse.redirect(url);
-  }
 
   return response;
 }

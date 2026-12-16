@@ -8,7 +8,7 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 export const metadata: Metadata = {
   title: { default: `${APP_NAME} — ${APP_TAGLINE}`, template: `%s · ${APP_NAME}` },
   description:
-    "Track applications, generate tailored CVs and cover letters, and prepare for interviews — all in one place.",
+    "Conor's personal dashboard: jobs, to-dos, finance, fitness, goals and privacy in one place.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

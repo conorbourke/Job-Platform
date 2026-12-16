@@ -92,7 +92,7 @@ export function completedFileName(
 async function upload(supabase: SupabaseClient, path: string, bytes: Uint8Array, contentType: string) {
   const { error } = await supabase.storage
     .from(BUCKET)
-    .upload(path, bytes.slice().buffer as ArrayBuffer, { contentType, upsert: true });
+    .upload(path, bytes.slice().buffer as ArrayBuffer, { contentType, upsert: true, cacheControl: "0" });
   if (error) throw new Error(`Storage upload failed: ${error.message}`);
 }
 
