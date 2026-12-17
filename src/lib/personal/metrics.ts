@@ -1,11 +1,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { todayLocal } from "../today";
 import { defaultFinance, snapshotTotal, totalsByKind, type FinanceData, type PriceMap } from "./finance";
-import { defaultFitness, latestWeight, type FitnessData } from "./fitness";
+import { defaultFitness, latestWeight, migrateFitness, type FitnessData } from "./fitness";
 import { livePrices } from "./prices";
-import { loadStore } from "./store";
+import { loadStore, saveStore } from "./store";
 import { defaultTodo, type TodoData } from "./todo";
-import { defaultVision, type Metric, type VisionData } from "./vision";
+import { defaultVision, migrateVision, type Metric, type VisionData } from "./vision";
 
 export type MetricValues = Partial<Record<Metric, number>>;
 
@@ -37,7 +37,7 @@ export async function loadEverything(
 ): Promise<Everything> {
   const today = todayLocal();
   const monthStart = `${today.slice(0, 7)}-01`;
-  const [todo, finance, fitness, vision, appsMonth, appsAll, interviews] = await Promise.all([
+  const [todo, finance, storedFitness, storedVision, appsMonth, appsAll, interviews] = await Promise.all([
     loadStore<TodoData>(supabase, userId, "todo", defaultTodo),
     loadStore<FinanceData>(supabase, userId, "finance", defaultFinance),
     loadStore<FitnessData>(supabase, userId, "fitness", () => defaultFitness(today)),
@@ -45,6 +45,16 @@ export async function loadEverything(
     supabase.from("applications").select("id", { count: "exact", head: true }).gte("date_submitted", monthStart),
     supabase.from("applications").select("id", { count: "exact", head: true }).neq("status", "draft"),
     supabase.from("interviews").select("id", { count: "exact", head: true }),
+  ]);
+
+  // One-off data fixes (saved once, then skipped).
+  const fit = migrateFitness(storedFitness);
+  const vis = migrateVision(storedVision);
+  const fitness = fit.data;
+  const vision = vis.data;
+  await Promise.all([
+    fit.changed ? saveStore(supabase, userId, "fitness", fitness).catch(() => {}) : null,
+    vis.changed ? saveStore(supabase, userId, "vision", vision).catch(() => {}) : null,
   ]);
 
   const prices = (opts.live ? await quickPrices(finance, 3500) : null) ?? {};

@@ -45,11 +45,28 @@ export interface VisionData {
 export function defaultVision(): VisionData {
   return {
     goals: [
-      { id: "fit-60", area: "fitness", horizon: "month", title: "Stick to the fasting plan: 175 lb by mid-January", metric: "weight_lb", target: 175, start: 180 },
-      { id: "fit-yr", area: "fitness", horizon: "year", title: "Reach and hold 165 lb", metric: "weight_lb", target: 165, start: 180 },
+      { id: "fit-60", area: "fitness", horizon: "month", title: "Stick to the fasting plan: 177 lb by mid-January", metric: "weight_lb", target: 177, start: 185 },
+      { id: "fit-yr", area: "fitness", horizon: "year", title: "Reach and hold 165 lb", metric: "weight_lb", target: 165, start: 185 },
       { id: "work-m", area: "work", horizon: "month", title: "Send 10 strong applications", metric: "applications_month", target: 10 },
     ],
   };
+}
+
+/** One-off: the starting weight became 185 lb; update the seeded weight goals if untouched. */
+export function migrateVision(data: VisionData): { data: VisionData; changed: boolean } {
+  let changed = false;
+  const goals = data.goals.map((g) => {
+    if (g.id === "fit-60" && g.start === 180 && g.target === 175) {
+      changed = true;
+      return { ...g, title: "Stick to the fasting plan: 177 lb by mid-January", target: 177, start: 185 };
+    }
+    if (g.id === "fit-yr" && g.start === 180) {
+      changed = true;
+      return { ...g, start: 185 };
+    }
+    return g;
+  });
+  return { data: changed ? { ...data, goals } : data, changed };
 }
 
 /** 0..1 progress towards a goal given the live value. */

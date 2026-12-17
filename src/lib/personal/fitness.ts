@@ -57,6 +57,8 @@ export interface FitnessData {
   weights: WeightEntry[];
   daily: DailyStats[];
   ingestToken?: string;
+  /** One-off data fixes already applied (see migrateFitness). */
+  migrations?: string[];
 }
 
 export const LB_PER_KG = 2.20462;
@@ -71,16 +73,38 @@ export function defaultFitness(today: string): FitnessData {
       sex: "male",
       age: 32,
       heightCm: 173,
-      startLb: 180,
+      startLb: 185,
       goalLb: 165,
       activity: "sedentary",
       fastKcal: 500,
-      startDate: addDays(today, 1),
+      startDate: today,
       days: 60,
     },
-    weights: [],
+    weights: [{ date: today, lb: 185, source: "manual" }],
     daily: [],
+    migrations: [START_185],
   };
+}
+
+const START_185 = "start-185-2026-12-17";
+
+/**
+ * One-off fix: the starting weight is 185 lb, weighed on 17 Dec 2026 (the
+ * first version assumed 180 lb from 17 Dec). Applied once to saved data that
+ * still has the untouched original start; anything changed by hand is left.
+ */
+export function migrateFitness(data: FitnessData): { data: FitnessData; changed: boolean } {
+  if (data.migrations?.includes(START_185)) return { data, changed: false };
+  const p = data.profile;
+  const untouched = p.startLb === 180 && p.startDate >= "2026-12-16" && p.startDate <= "2026-12-18";
+  const next: FitnessData = { ...data, migrations: [...(data.migrations ?? []), START_185] };
+  if (untouched) {
+    next.profile = { ...p, startLb: 185, startDate: "2026-12-17" };
+    if (!data.weights.some((w) => w.date === "2026-12-17")) {
+      next.weights = upsertWeight(data.weights, { date: "2026-12-17", lb: 185, source: "manual" });
+    }
+  }
+  return { data: next, changed: true };
 }
 
 export function addDays(iso: string, n: number): string {
