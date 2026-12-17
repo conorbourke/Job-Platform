@@ -11,49 +11,84 @@ import {
   withLiveSnapshot,
   type Txn,
 } from "./finance";
-import { buildPlan, defaultFitness, PROTECTED_DAYS, upsertWeight } from "./fitness";
+import { buildPlan, defaultFitness, migrateFitness, PROTECTED_DAYS, upsertWeight } from "./fitness";
 import { daysLeft, defaultPrivacy, erasureEmail } from "./privacy";
 import { isStoreName } from "./store";
 import { columnCards, moveCard, type Card } from "./todo";
-import { progress, type Goal } from "./vision";
+import { migrateVision, progress, type Goal } from "./vision";
 
 describe("fitness plan", () => {
-  const f = defaultFitness("2026-12-16");
+  const f = defaultFitness("2026-12-17");
   const plan = buildPlan(f.profile);
+  // The original 180 lb profile, to test the plan maths where the goal is reachable.
+  const p180 = { ...f.profile, startLb: 180, startDate: "2026-12-17" };
+  const plan180 = buildPlan(p180);
 
-  it("is 60 days from tomorrow and reaches the goal", () => {
+  it("starts today at 185 lb with that weigh-in logged", () => {
+    expect(f.profile).toMatchObject({ startLb: 185, goalLb: 165, startDate: "2026-12-17", days: 60 });
+    expect(f.weights).toEqual([{ date: "2026-12-17", lb: 185, source: "manual" }]);
     expect(plan.days).toHaveLength(60);
-    expect(plan.days[0].date).toBe("2026-12-17");
     expect(plan.endDate).toBe("2027-02-14");
-    expect(plan.finalLb).toBeLessThanOrEqual(165);
-    expect(plan.finalLb).toBeGreaterThan(163); // doesn't over-restrict
+  });
+
+  it("reaches the goal when it's reachable, without over-restricting", () => {
+    expect(plan180.finalLb).toBeLessThanOrEqual(165);
+    expect(plan180.finalLb).toBeGreaterThan(163);
+    expect(plan180.extendedFasts).toBe(0);
+  });
+
+  it("adds weekly 36-hour fasts when the goal is a stretch, and is honest when still short", () => {
+    expect(plan.extendedFasts).toBeGreaterThan(0);
+    expect(plan.days.filter((d) => d.type === "extended").every((d) => d.kcal === 0)).toBe(true);
+    expect(plan.eatKcal).toBe(1600);
+    expect(plan.finalLb).toBeGreaterThan(165); // 20 lb in 60 days at desk activity isn't reachable safely
+    const longer = buildPlan({ ...f.profile, days: 75 });
+    expect(longer.finalLb).toBeLessThanOrEqual(165);
   });
 
   it("alternates fast/eat, never fasts on holidays, and keeps eat days sensible", () => {
-    for (const d of plan.days) {
+    for (const d of plan180.days) {
       if (PROTECTED_DAYS.includes(d.date.slice(5))) expect(d.type).toBe("holiday");
     }
-    const normal = plan.days.filter((d) => d.type !== "holiday");
+    const normal = plan180.days.filter((d) => d.type !== "holiday");
     for (let i = 1; i < normal.length; i++) {
-      const prev = plan.days.indexOf(normal[i - 1]);
-      const cur = plan.days.indexOf(normal[i]);
+      const prev = plan180.days.indexOf(normal[i - 1]);
+      const cur = plan180.days.indexOf(normal[i]);
       if (cur === prev + 1) expect(normal[i].type).not.toBe(normal[i - 1].type);
     }
-    expect(plan.days.filter((d) => d.type === "fast").every((d) => d.kcal === 500)).toBe(true);
-    expect(plan.eatKcal).toBeGreaterThanOrEqual(1600);
-    expect(plan.eatKcal).toBeLessThanOrEqual(plan.maintenanceAtStart);
-  });
-
-  it("adds 36-hour fasts only when the goal is otherwise out of reach", () => {
-    expect(plan.extendedFasts).toBe(0);
-    const hard = buildPlan({ ...f.profile, goalLb: 158 });
-    expect(hard.extendedFasts).toBeGreaterThan(0);
-    expect(hard.days.filter((d) => d.type === "extended").every((d) => d.kcal === 0)).toBe(true);
+    expect(plan180.days.filter((d) => d.type === "fast").every((d) => d.kcal === 500)).toBe(true);
+    expect(plan180.eatKcal).toBeGreaterThanOrEqual(1600);
+    expect(plan180.eatKcal).toBeLessThanOrEqual(plan180.maintenanceAtStart);
   });
 
   it("keeps one weight per day", () => {
     const w = upsertWeight(upsertWeight([], { date: "2026-12-17", lb: 180 }), { date: "2026-12-17", lb: 179.6 });
     expect(w).toEqual([{ date: "2026-12-17", lb: 179.6 }]);
+  });
+
+  it("moves an untouched 180 lb setup to 185 lb from 17 Dec, once", () => {
+    const old = { ...f, profile: { ...p180, startDate: "2026-12-18" }, weights: [], migrations: undefined };
+    const m = migrateFitness(old);
+    expect(m.changed).toBe(true);
+    expect(m.data.profile).toMatchObject({ startLb: 185, startDate: "2026-12-17" });
+    expect(m.data.weights).toEqual([{ date: "2026-12-17", lb: 185, source: "manual" }]);
+    expect(migrateFitness(m.data).changed).toBe(false);
+    // Hand-edited settings are left alone.
+    const edited = migrateFitness({ ...old, profile: { ...old.profile, startLb: 190 } });
+    expect(edited.data.profile.startLb).toBe(190);
+  });
+
+  it("updates the seeded weight goals", () => {
+    const v = migrateVision({
+      goals: [
+        { id: "fit-60", area: "fitness", horizon: "month", title: "old", metric: "weight_lb", target: 175, start: 180 },
+        { id: "fit-yr", area: "fitness", horizon: "year", title: "Reach and hold 165 lb", metric: "weight_lb", target: 165, start: 180 },
+      ],
+    });
+    expect(v.changed).toBe(true);
+    expect(v.data.goals[0]).toMatchObject({ target: 177, start: 185 });
+    expect(v.data.goals[1].start).toBe(185);
+    expect(migrateVision(v.data).changed).toBe(false);
   });
 });
 

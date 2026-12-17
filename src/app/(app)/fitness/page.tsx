@@ -1,8 +1,8 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { APP_URL } from "@/config";
-import { defaultFitness, type FitnessData } from "@/lib/personal/fitness";
-import { loadStore } from "@/lib/personal/store";
+import { defaultFitness, migrateFitness, type FitnessData } from "@/lib/personal/fitness";
+import { loadStore, saveStore } from "@/lib/personal/store";
 import { todayLocal } from "@/lib/today";
 import { FitnessClient } from "./fitness-client";
 
@@ -16,6 +16,11 @@ export default async function FitnessPage() {
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
   const today = todayLocal();
-  const data = await loadStore<FitnessData>(supabase, user.id, "fitness", () => defaultFitness(today));
+  const stored = await loadStore<FitnessData | null>(supabase, user.id, "fitness", () => null);
+  // First visit: save the default plan so its start date stays put.
+  let data = stored ?? defaultFitness(today);
+  const migrated = migrateFitness(data);
+  data = migrated.data;
+  if (!stored || migrated.changed) await saveStore(supabase, user.id, "fitness", data).catch(() => {});
   return <FitnessClient initial={data} today={today} userId={user.id} appUrl={APP_URL} />;
 }
