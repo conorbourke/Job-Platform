@@ -11,7 +11,7 @@ import {
   withLiveSnapshot,
   type Txn,
 } from "./finance";
-import { buildPlan, defaultFitness, migrateFitness, PROTECTED_DAYS, upsertWeight } from "./fitness";
+import { actualsFrom, buildPlan, dayLog, defaultFitness, migrateFitness, planSheetRows, PROTECTED_DAYS, stepsFor, upsertLog, upsertWeight } from "./fitness";
 import { daysLeft, defaultPrivacy, erasureEmail } from "./privacy";
 import { isStoreName } from "./store";
 import { columnCards, moveCard, type Card } from "./todo";
@@ -89,6 +89,55 @@ describe("fitness plan", () => {
     expect(v.data.goals[0]).toMatchObject({ target: 177, start: 185 });
     expect(v.data.goals[1].start).toBe(185);
     expect(migrateVision(v.data).changed).toBe(false);
+  });
+});
+
+describe("logging actual days", () => {
+  const f = defaultFitness("2026-12-17");
+
+  it("moves the fast to the next day when you eat on a planned fast day", () => {
+    const before = buildPlan(f.profile);
+    expect(before.days.slice(0, 3).map((d) => d.type)).toEqual(["fast", "eat", "fast"]);
+    const logs = upsertLog([], { date: "2026-12-17", type: "eat", meals: [] });
+    const after = buildPlan(f.profile, actualsFrom({ logs }));
+    expect(after.days.slice(0, 4).map((d) => [d.type, d.overridden])).toEqual([
+      ["eat", true],
+      ["fast", false],
+      ["eat", false],
+      ["fast", false],
+    ]);
+  });
+
+  it("uses logged calories for the projection", () => {
+    const logs = upsertLog([], {
+      date: "2026-12-17",
+      meals: [
+        { id: "a", name: "Big lunch", kcal: 1500 },
+        { id: "b", name: "Dinner", kcal: 1200 },
+      ],
+    });
+    const plan = buildPlan(f.profile, actualsFrom({ logs }));
+    const day1 = plan.days[0];
+    expect(day1.eatenKcal).toBe(2700);
+    expect(day1.projectedLb).toBeGreaterThan(185); // ate above maintenance
+    expect(day1.kcal).toBe(500); // target unchanged
+  });
+
+  it("keeps logs tidy and finds steps from either source", () => {
+    let logs = upsertLog([], { date: "2026-12-18", meals: [], steps: 9000 });
+    expect(dayLog(logs, "2026-12-18").steps).toBe(9000);
+    logs = upsertLog(logs, { date: "2026-12-18", meals: [] });
+    expect(logs).toEqual([]);
+    expect(stepsFor({ logs: [], daily: [{ date: "2026-12-18", steps: 4321 }] }, "2026-12-18")).toBe(4321);
+    expect(stepsFor({ logs: [{ date: "2026-12-18", meals: [], steps: 10 }], daily: [{ date: "2026-12-18", steps: 4321 }] }, "2026-12-18")).toBe(10);
+  });
+
+  it("puts meals and steps in the spreadsheet", () => {
+    const logs = upsertLog([], { date: "2026-12-17", type: "eat", meals: [{ id: "a", name: "Porridge", kcal: 300 }], steps: 7000 });
+    const data = { ...f, logs };
+    const rows = planSheetRows(buildPlan(f.profile, actualsFrom(data)), data);
+    expect(rows[0]).toMatchObject({ Type: "Eat (changed)", "Eaten (kcal)": 300, Steps: 7000, "Meals eaten": "Porridge (300)" });
+    expect(rows[1].Type).toBe("Fast (500 kcal)");
   });
 });
 

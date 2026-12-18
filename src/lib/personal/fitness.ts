@@ -52,10 +52,34 @@ export interface DailyStats {
   caloriesOut?: number;
 }
 
+/** A meal you eat often, picked from a dropdown when logging a day. */
+export interface Meal {
+  id: string;
+  name: string;
+  kcal: number;
+}
+
+export interface LoggedMeal {
+  id: string; // unique per entry (the same meal can be logged twice)
+  mealId?: string;
+  name: string;
+  kcal: number;
+}
+
+/** What actually happened on a day. */
+export interface DayLog {
+  date: string; // YYYY-MM-DD
+  type?: "fast" | "eat"; // set when the day went differently from the plan
+  meals: LoggedMeal[];
+  steps?: number;
+}
+
 export interface FitnessData {
   profile: FitnessProfile;
   weights: WeightEntry[];
   daily: DailyStats[];
+  meals?: Meal[];
+  logs?: DayLog[];
   ingestToken?: string;
   /** One-off data fixes already applied (see migrateFitness). */
   migrations?: string[];
@@ -82,11 +106,25 @@ export function defaultFitness(today: string): FitnessData {
     },
     weights: [{ date: today, lb: 185, source: "manual" }],
     daily: [],
+    meals: DEFAULT_MEALS,
+    logs: [],
     migrations: [START_185],
   };
 }
 
 const START_185 = "start-185-2026-12-17";
+
+/** Starter meal list; edit the names and calories to match what you eat. */
+export const DEFAULT_MEALS: Meal[] = [
+  { id: "m-fastmeal", name: "Fast-day meal: chicken or fish + veg", kcal: 450 },
+  { id: "m-porridge", name: "Porridge with milk", kcal: 300 },
+  { id: "m-eggs", name: "3 scrambled eggs on toast", kcal: 400 },
+  { id: "m-shake", name: "Protein shake (water)", kcal: 130 },
+  { id: "m-wrap", name: "Chicken wrap / sandwich", kcal: 450 },
+  { id: "m-dinner", name: "Meat + potatoes + veg dinner", kcal: 650 },
+  { id: "m-coffee", name: "Coffee with milk", kcal: 40 },
+  { id: "m-snack", name: "Snack: fruit or yoghurt", kcal: 120 },
+];
 
 /**
  * One-off fix: the starting weight is 185 lb, weighed on 17 Dec 2026 (the
@@ -129,7 +167,11 @@ export interface PlanDay {
   date: string;
   weekday: string;
   type: DayType;
-  kcal: number;
+  /** You set this day's type yourself (it went differently from the plan). */
+  overridden: boolean;
+  kcal: number; // target
+  /** Calories actually logged for the day (used for the projection when set). */
+  eatenKcal?: number;
   proteinG: number;
   burn: number; // estimated daily burn
   deficit: number;
@@ -150,14 +192,40 @@ export interface Plan {
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
-/** Which days are fasts: alternate, never on a protected day. */
-function dayTypes(p: FitnessProfile): ("fast" | "eat" | "holiday")[] {
+/** What you've actually done: day types you changed and calories you logged. */
+export interface PlanActuals {
+  types: Record<string, "fast" | "eat">;
+  eaten: Record<string, number>;
+}
+
+export const NO_ACTUALS: PlanActuals = { types: {}, eaten: {} };
+
+export function actualsFrom(data: Pick<FitnessData, "logs">): PlanActuals {
+  const a: PlanActuals = { types: {}, eaten: {} };
+  for (const l of data.logs ?? []) {
+    if (l.type) a.types[l.date] = l.type;
+    if (l.meals.length) a.eaten[l.date] = l.meals.reduce((n, m) => n + (m.kcal || 0), 0);
+  }
+  return a;
+}
+
+/**
+ * Which days are fasts. Days alternate, never fasting on a protected day. A
+ * day you changed keeps your choice, and the days after it alternate from
+ * there: eat on a planned fast day and the fast moves to the next day.
+ */
+function dayTypes(p: FitnessProfile, actuals: PlanActuals): ("fast" | "eat" | "holiday")[] {
   const out: ("fast" | "eat" | "holiday")[] = [];
   let fastNext = true;
   for (let i = 0; i < p.days; i++) {
     const date = addDays(p.startDate, i);
-    const holiday = PROTECTED_DAYS.includes(date.slice(5));
-    if (holiday) {
+    const chosen = actuals.types[date];
+    if (chosen) {
+      out.push(chosen);
+      fastNext = chosen !== "fast";
+      continue;
+    }
+    if (PROTECTED_DAYS.includes(date.slice(5))) {
       out.push("holiday");
       continue; // a skipped fast moves to the next normal day
     }
@@ -167,8 +235,8 @@ function dayTypes(p: FitnessProfile): ("fast" | "eat" | "holiday")[] {
   return out;
 }
 
-function simulate(p: FitnessProfile, eatKcal: number, extended: Set<number>): Plan {
-  const types = dayTypes(p);
+function simulate(p: FitnessProfile, eatKcal: number, extended: Set<number>, actuals: PlanActuals): Plan {
+  const types = dayTypes(p, actuals);
   let lb = p.startLb;
   let total = 0;
   const days: PlanDay[] = [];
@@ -179,7 +247,8 @@ function simulate(p: FitnessProfile, eatKcal: number, extended: Set<number>): Pl
     const type: DayType = t === "fast" && extended.has(i) ? "extended" : t;
     const kcal =
       type === "extended" ? 0 : type === "fast" ? p.fastKcal : type === "holiday" ? Math.round(burn / 50) * 50 : eatKcal;
-    const deficit = burn - kcal;
+    const eaten = actuals.eaten[date];
+    const deficit = burn - (eaten ?? kcal);
     total += deficit;
     lb -= deficit / KCAL_PER_LB;
     const note =
@@ -195,7 +264,9 @@ function simulate(p: FitnessProfile, eatKcal: number, extended: Set<number>): Pl
       date,
       weekday: WEEKDAYS[new Date(`${date}T12:00:00Z`).getUTCDay()],
       type,
+      overridden: !!actuals.types[date],
       kcal,
+      ...(eaten !== undefined ? { eatenKcal: eaten } : {}),
       proteinG: type === "fast" ? 60 : type === "extended" ? 0 : proteinEat,
       burn: Math.round(burn),
       deficit: Math.round(deficit),
@@ -215,17 +286,26 @@ function simulate(p: FitnessProfile, eatKcal: number, extended: Set<number>): Pl
   };
 }
 
-/** Build the plan: the most food on eat days that still reaches the goal. */
-export function buildPlan(p: FitnessProfile): Plan {
+/**
+ * Build the plan: the most food on eat days that still reaches the goal.
+ * Days you changed or logged (`actuals`) are taken as fact.
+ */
+export function buildPlan(p: FitnessProfile, actuals: PlanActuals = NO_ACTUALS): Plan {
   const maxEat = Math.round(tdee(p, p.startLb) / 50) * 50;
   const extended = new Set<number>();
-  const types = dayTypes(p);
-  const fastIdx = types.map((t, i) => (t === "fast" ? i : -1)).filter((i) => i >= 0);
+  const types = dayTypes(p, actuals);
+  // Only planned (not chosen or already logged) fast days can become 36-hour fasts.
+  const fastIdx = types
+    .map((t, i) => {
+      const date = addDays(p.startDate, i);
+      return t === "fast" && !actuals.types[date] && actuals.eaten[date] === undefined ? i : -1;
+    })
+    .filter((i) => i >= 0);
 
   for (;;) {
     // Highest eat-day kcal (step 50) whose projection reaches the goal.
     for (let eat = maxEat; eat >= MIN_EAT_KCAL; eat -= 50) {
-      const plan = simulate(p, eat, extended);
+      const plan = simulate(p, eat, extended, actuals);
       if (plan.finalLb <= p.goalLb) return plan;
     }
     // Not reachable: turn one more fast day into a 36-hour fast, spaced
@@ -233,7 +313,7 @@ export function buildPlan(p: FitnessProfile): Plan {
     const next = [...fastIdx]
       .reverse()
       .find((i) => !extended.has(i) && [...extended].every((e) => Math.abs(e - i) >= 7) && i >= 6);
-    if (next === undefined) return simulate(p, MIN_EAT_KCAL, extended);
+    if (next === undefined) return simulate(p, MIN_EAT_KCAL, extended, actuals);
     extended.add(next);
   }
 }
@@ -248,20 +328,41 @@ export function upsertWeight(weights: WeightEntry[], entry: WeightEntry): Weight
   return [...weights.filter((w) => w.date !== entry.date), entry].sort((a, b) => a.date.localeCompare(b.date));
 }
 
+/** The log for a day (empty if nothing logged). */
+export function dayLog(logs: DayLog[] | undefined, date: string): DayLog {
+  return logs?.find((l) => l.date === date) ?? { date, meals: [] };
+}
+
+/** Replace a day's log, dropping it when it's empty. */
+export function upsertLog(logs: DayLog[] | undefined, log: DayLog): DayLog[] {
+  const rest = (logs ?? []).filter((l) => l.date !== log.date);
+  const empty = !log.type && !log.meals.length && log.steps === undefined;
+  return (empty ? rest : [...rest, log]).sort((a, b) => a.date.localeCompare(b.date));
+}
+
+/** Steps for a day: typed in, else synced from the phone. */
+export function stepsFor(data: Pick<FitnessData, "logs" | "daily">, date: string): number | undefined {
+  return dayLog(data.logs, date).steps ?? data.daily?.find((d) => d.date === date)?.steps;
+}
+
+const TYPE_NAMES: Record<DayType, string> = { fast: "Fast (500 kcal)", extended: "36h fast", eat: "Eat", holiday: "Holiday (maintenance)" };
+
 /** Rows for the downloadable spreadsheet. */
-export function planSheetRows(plan: Plan, weights: WeightEntry[]) {
-  const byDate = new Map(weights.map((w) => [w.date, w.lb]));
+export function planSheetRows(plan: Plan, data: Pick<FitnessData, "weights" | "logs" | "daily">) {
+  const byDate = new Map(data.weights.map((w) => [w.date, w.lb]));
   return plan.days.map((d) => ({
     Day: d.day,
     Date: d.date,
     Weekday: d.weekday,
-    Type: { fast: "Fast (500 kcal)", extended: "36h fast", eat: "Eat", holiday: "Holiday (maintenance)" }[d.type],
-    "Calories (kcal)": d.kcal,
+    Type: TYPE_NAMES[d.type] + (d.overridden ? " (changed)" : ""),
+    "Target (kcal)": d.kcal,
+    "Eaten (kcal)": d.eatenKcal ?? "",
     "Protein (g)": d.proteinG,
-    "Est. burn (kcal)": d.burn,
-    "Deficit (kcal)": d.deficit,
+    Steps: stepsFor(data, d.date) ?? "",
     "Projected weight (lb)": d.projectedLb,
     "Actual weight (lb)": byDate.get(d.date) ?? "",
-    Notes: d.note,
+    "Meals eaten": dayLog(data.logs, d.date)
+      .meals.map((m) => `${m.name} (${m.kcal})`)
+      .join("; "),
   }));
 }
