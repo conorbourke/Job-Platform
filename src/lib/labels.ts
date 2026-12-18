@@ -19,6 +19,8 @@ export const STATUS_LABELS: Record<ApplicationStatus, string> = {
   in_person: "In person",
   next_scheduled: "Next scheduled",
   rejected: "Rejected",
+  no_response: "No response",
+  deleted: "Deleted",
 };
 
 export const STATUS_BADGE_CLASSES: Record<ApplicationStatus, string> = {
@@ -28,7 +30,18 @@ export const STATUS_BADGE_CLASSES: Record<ApplicationStatus, string> = {
   in_person: "bg-amber-50 text-amber-700",
   next_scheduled: "bg-green-50 text-green-700",
   rejected: "bg-neutral-100 text-neutral-400",
+  no_response: "bg-stone-100 text-stone-500",
+  deleted: "bg-neutral-100 text-neutral-400 line-through",
 };
+
+/** Friendly message when the database hasn't been updated for the newer statuses yet. */
+export function statusSaveError(err: { code?: string; message?: string } | null): string | null {
+  if (!err) return null;
+  if (err.code === "23514" || /status_check/.test(err.message ?? "")) {
+    return "The database doesn't know this status yet. Run supabase/migrations/0010_more_statuses.sql in the Supabase SQL Editor once.";
+  }
+  return err.message ?? "Couldn't save the status.";
+}
 
 export function formatDate(d: string | Date | null | undefined): string {
   if (!d) return "—";

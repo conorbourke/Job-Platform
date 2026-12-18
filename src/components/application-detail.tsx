@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { ScheduleInterview } from "@/components/schedule-interview";
 import { followUpDays, gmailComposeLink } from "@/lib/apply";
-import { STATUS_BADGE_CLASSES, STATUS_LABELS, formatDate, formatDateTime } from "@/lib/labels";
+import { STATUS_BADGE_CLASSES, STATUS_LABELS, formatDate, formatDateTime, statusSaveError } from "@/lib/labels";
 import { todayLocal } from "@/lib/today";
 import type {
   Application,
@@ -31,6 +31,8 @@ const QUICK_STATUSES: ApplicationStatus[] = [
   "in_person",
   "next_scheduled",
   "rejected",
+  "no_response",
+  "deleted",
 ];
 
 type SaveState = "idle" | "saving" | "saved" | "error";
@@ -88,6 +90,12 @@ export function ApplicationDetail({
       const { error } = await supabase.from("applications").update(fields).eq("id", app.id);
       if (error) {
         setSaveState("error");
+        if ("status" in fields) {
+          // Put the old status back and say why (e.g. a status the database doesn't accept yet).
+          const saved = savedRef.current;
+          setApp((p) => ({ ...p, status: saved.status, status_changed_at: saved.status_changed_at }));
+          window.alert(statusSaveError(error));
+        }
         return;
       }
       savedRef.current = { ...savedRef.current, ...fields };

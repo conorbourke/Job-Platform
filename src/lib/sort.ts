@@ -16,6 +16,8 @@ const STATUS_RANK: Record<ApplicationStatus, number> = {
   applied: 1,
   draft: 0,
   rejected: -1,
+  no_response: -1,
+  deleted: -2,
 };
 
 export interface TrackerRow extends Application {

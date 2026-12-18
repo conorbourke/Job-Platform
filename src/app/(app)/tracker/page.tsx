@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { sortTrackerRows, type TrackerRow } from "@/lib/sort";
+import { isClosedStatus } from "@/lib/types";
 import type { Application, Company, Interview } from "@/lib/types";
 import { TrackerClient } from "./tracker-client";
 
@@ -43,9 +44,9 @@ export default async function TrackerPage({
 
   // Jobs not yet applied for are worked through in Jobs (the Apply workspace).
   const toApplyCount = rows.filter((r) => r.status === "draft").length;
-  const applied = sortTrackerRows(rows.filter((r) => r.status !== "rejected" && r.status !== "draft"));
+  const applied = sortTrackerRows(rows.filter((r) => !isClosedStatus(r.status) && r.status !== "draft"));
   const rejected = rows
-    .filter((r) => r.status === "rejected")
+    .filter((r) => isClosedStatus(r.status))
     .sort((a, b) => b.updated_at.localeCompare(a.updated_at));
 
   return (
