@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import type { TrackerRow } from "@/lib/sort";
-import type { ApplicationStatus, Company } from "@/lib/types";
+import { CLOSED_STATUSES, type ApplicationStatus, type Company } from "@/lib/types";
 import { STATUS_LABELS, STATUS_BADGE_CLASSES, formatDate, formatDateTime, statusSaveError } from "@/lib/labels";
 import { ApplicationDetail } from "@/components/application-detail";
 import { ScheduleInterview } from "@/components/schedule-interview";
@@ -50,6 +50,7 @@ export function TrackerClient({
 }) {
   const router = useRouter();
   const [selectedId, setSelectedId] = useState<string | null>(initialOpenId);
+  const [closedFilter, setClosedFilter] = useState<ApplicationStatus | "all">("all");
   const [showRejected, setShowRejected] = useState(
     !!initialOpenId && rejected.some((r) => r.id === initialOpenId)
   );
@@ -167,12 +168,24 @@ export function TrackerClient({
     );
   }
 
+  // Closed applications, split by how they ended.
+  const closedCounts = CLOSED_STATUSES.map((st) => ({
+    status: st,
+    label: STATUS_LABELS[st],
+    n: rejected.filter((r) => r.status === st).length,
+  }));
+  const closedShown = closedFilter === "all" ? rejected : rejected.filter((r) => r.status === closedFilter);
+
   return (
     <div className="space-y-8">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-2xl font-semibold tracking-tight">Applied</h1>
         <span className="text-sm text-neutral-500">
-          {toApplyCount} to apply · {applied.length} applied · {rejected.length} closed
+          {toApplyCount} to apply · {applied.length} applied
+          {closedCounts
+            .filter((c) => c.n > 0)
+            .map((c) => ` · ${c.n} ${c.label.toLowerCase()}`)
+            .join("")}
         </span>
       </div>
 
@@ -241,18 +254,39 @@ export function TrackerClient({
                 className="flex items-center gap-2 text-sm font-medium text-neutral-500 hover:text-neutral-800"
               >
                 <span className={`transition-transform ${showRejected ? "rotate-90" : ""}`}>▸</span>
-                Closed: rejected, no response, deleted ({rejected.length})
+                Closed ({rejected.length}):{" "}
+                {closedCounts
+                  .filter((c) => c.n > 0)
+                  .map((c) => `${c.n} ${c.label.toLowerCase()}`)
+                  .join(" · ") || "none"}
               </button>
               {showRejected && rejected.length > 0 && (
-                <div className="card mt-3 overflow-x-auto opacity-75">
-                  <table className="w-full text-left text-sm">
-                    <tbody>
-                      {rejected.map((row) => (
-                        <Row key={row.id} row={row} />
+                <>
+                  <div className="mt-3 flex flex-wrap gap-1.5">
+                    {[{ status: "all" as const, label: "All", n: rejected.length }, ...closedCounts]
+                      .filter((c) => c.n > 0)
+                      .map((c) => (
+                        <button
+                          key={c.status}
+                          onClick={() => setClosedFilter(c.status)}
+                          className={`rounded-full px-3 py-1 text-xs font-medium ${
+                            closedFilter === c.status ? "bg-neutral-900 text-white" : "bg-white text-neutral-600 hover:bg-neutral-100"
+                          }`}
+                        >
+                          {c.label} ({c.n})
+                        </button>
                       ))}
-                    </tbody>
-                  </table>
-                </div>
+                  </div>
+                  <div className="card mt-3 overflow-x-auto opacity-75">
+                    <table className="w-full text-left text-sm">
+                      <tbody>
+                        {closedShown.map((row) => (
+                          <Row key={row.id} row={row} />
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
               )}
             </div>
           </div>
