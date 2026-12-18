@@ -1,19 +1,28 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { SaveBadge, useStore } from "@/components/use-store";
 import {
   ACTIVITY_LABELS,
+  actualsFrom,
   buildPlan,
+  dayLog,
+  DEFAULT_MEALS,
   latestWeight,
   LB_PER_KG,
   planSheetRows,
+  stepsFor,
+  upsertLog,
   upsertWeight,
   type Activity,
+  type DayLog,
   type FitnessData,
   type FitnessProfile,
+  type Meal,
   type PlanDay,
 } from "@/lib/personal/fitness";
+
+const uid = () => Math.random().toString(36).slice(2, 10);
 
 const TYPE_STYLE: Record<PlanDay["type"], { label: string; cls: string }> = {
   fast: { label: "Fast", cls: "bg-orange-100 text-orange-800" },
@@ -28,7 +37,10 @@ const fmtDate = (iso: string) =>
 export function FitnessClient({ initial, today, userId }: { initial: FitnessData; today: string; userId: string; appUrl: string }) {
   const { value, update, state } = useStore<FitnessData>("fitness", initial);
   const p = value.profile;
-  const plan = useMemo(() => buildPlan(p), [p]);
+  const logs = value.logs;
+  const plan = useMemo(() => buildPlan(p, actualsFrom({ logs })), [p, logs]);
+  const meals = value.meals ?? DEFAULT_MEALS;
+  const [openDay, setOpenDay] = useState<string | null>(null);
   const latest = latestWeight(value.weights);
   const todayRow = plan.days.find((d) => d.date === today);
   const latestPlanRow = latest ? plan.days.find((d) => d.date === latest.date) : undefined;
@@ -56,11 +68,33 @@ export function FitnessClient({ initial, today, userId }: { initial: FitnessData
 
   async function downloadSheet() {
     const XLSX = await import("xlsx");
-    const ws = XLSX.utils.json_to_sheet(planSheetRows(plan, value.weights));
-    ws["!cols"] = [5, 11, 8, 18, 14, 11, 15, 13, 20, 18, 70].map((w) => ({ wch: w }));
+    const ws = XLSX.utils.json_to_sheet(planSheetRows(plan, value));
+    ws["!cols"] = [5, 11, 8, 22, 12, 12, 11, 9, 20, 18, 80].map((w) => ({ wch: w }));
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "60-day plan");
     XLSX.writeFile(wb, `Fasting plan ${p.startDate}.xlsx`);
+  }
+
+  function saveLog(log: DayLog) {
+    update((d) => ({ ...d, logs: upsertLog(d.logs, log) }));
+  }
+
+  function setDayType(date: string, type: "fast" | "eat" | undefined) {
+    update((d) => {
+      const log = dayLog(d.logs, date);
+      return { ...d, logs: upsertLog(d.logs, { ...log, type }) };
+    });
+  }
+
+  function saveMeals(next: Meal[]) {
+    update((d) => ({ ...d, meals: next }));
+  }
+
+  function setWeightFor(date: string, lb: number | null) {
+    update((d) => ({
+      ...d,
+      weights: lb ? upsertWeight(d.weights, { date, lb, source: "manual" }) : d.weights.filter((w) => w.date !== date),
+    }));
   }
 
   function newToken() {
@@ -91,7 +125,10 @@ export function FitnessClient({ initial, today, userId }: { initial: FitnessData
             <>
               <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${TYPE_STYLE[todayRow.type].cls}`}>{TYPE_STYLE[todayRow.type].label}</span>
               <span className="ml-2 text-xl font-semibold">{todayRow.kcal.toLocaleString()} kcal</span>
-              <p className="mt-1 text-xs text-neutral-500">Day {todayRow.day} · {todayRow.proteinG ? `${todayRow.proteinG}g protein` : "water, tea, black coffee"}</p>
+              <p className="mt-1 text-xs text-neutral-500">
+                Day {todayRow.day} · {todayRow.proteinG ? `${todayRow.proteinG}g protein` : "water, tea, black coffee"}
+                {todayRow.eatenKcal !== undefined && ` · eaten ${todayRow.eatenKcal.toLocaleString()} kcal`}
+              </p>
             </>
           ) : (
             <span className="text-sm text-neutral-500">{today < p.startDate ? `Starts ${fmtDate(p.startDate)}` : "Plan finished"}</span>
@@ -182,38 +219,81 @@ export function FitnessClient({ initial, today, userId }: { initial: FitnessData
             </button>
           </div>
         </div>
+        <p className="mb-3 text-xs text-neutral-500">
+          Tap a day to log what you ate and your steps. If a day went differently, change its type: the days after it re-alternate from there.
+        </p>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[40rem] text-sm">
+          <table className="w-full min-w-[46rem] text-sm">
             <thead>
               <tr className="border-b border-neutral-200 text-left text-xs uppercase tracking-wide text-neutral-500">
                 <th className="py-2 pr-3">Day</th>
                 <th className="py-2 pr-3">Date</th>
                 <th className="py-2 pr-3">Type</th>
-                <th className="py-2 pr-3 text-right">Calories</th>
+                <th className="py-2 pr-3 text-right">Target</th>
+                <th className="py-2 pr-3 text-right">Eaten</th>
                 <th className="py-2 pr-3 text-right">Protein</th>
+                <th className="py-2 pr-3 text-right">Steps</th>
                 <th className="py-2 pr-3 text-right">Projected</th>
-                <th className="py-2 pr-3 text-right">Actual</th>
-                <th className="py-2">Notes</th>
+                <th className="py-2 pr-3 text-right">Weight</th>
+                <th className="py-2" />
               </tr>
             </thead>
             <tbody>
               {rows.map((d) => {
                 const actual = value.weights.find((w) => w.date === d.date);
+                const steps = stepsFor(value, d.date);
+                const open = openDay === d.date;
+                const over = d.eatenKcal !== undefined && d.eatenKcal > d.kcal + 50;
                 return (
-                  <tr key={d.day} className={`border-b border-neutral-100 ${d.date === today ? "bg-accent-50 font-medium" : ""}`}>
-                    <td className="py-2 pr-3">{d.day}</td>
-                    <td className="whitespace-nowrap py-2 pr-3">
-                      {d.weekday} {fmtDate(d.date)}
-                    </td>
-                    <td className="py-2 pr-3">
-                      <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${TYPE_STYLE[d.type].cls}`}>{TYPE_STYLE[d.type].label}</span>
-                    </td>
-                    <td className="py-2 pr-3 text-right">{d.kcal.toLocaleString()}</td>
-                    <td className="py-2 pr-3 text-right">{d.proteinG ? `${d.proteinG}g` : "–"}</td>
-                    <td className="py-2 pr-3 text-right">{d.projectedLb}</td>
-                    <td className="py-2 pr-3 text-right">{actual ? actual.lb : ""}</td>
-                    <td className="py-2 text-xs text-neutral-500">{d.note}</td>
-                  </tr>
+                  <Fragment key={d.day}>
+                    <tr
+                      onClick={() => setOpenDay(open ? null : d.date)}
+                      className={`cursor-pointer border-b border-neutral-100 hover:bg-neutral-50 ${d.date === today ? "bg-accent-50 font-medium" : ""} ${open ? "bg-neutral-50" : ""}`}
+                    >
+                      <td className="py-2 pr-3">{d.day}</td>
+                      <td className="whitespace-nowrap py-2 pr-3">
+                        {d.weekday} {fmtDate(d.date)}
+                      </td>
+                      <td className="py-2 pr-3" onClick={(e) => e.stopPropagation()}>
+                        <select
+                          value={d.overridden ? d.type : "plan"}
+                          onChange={(e) => setDayType(d.date, e.target.value === "plan" ? undefined : (e.target.value as "fast" | "eat"))}
+                          className={`cursor-pointer rounded-full border-0 py-0.5 pl-2 pr-6 text-xs font-semibold ${TYPE_STYLE[d.type].cls} ${d.overridden ? "ring-1 ring-neutral-400" : ""}`}
+                          title={d.overridden ? "You changed this day" : "Planned"}
+                        >
+                          <option value="plan">{d.overridden ? "↺ Back to plan" : TYPE_STYLE[d.type].label}</option>
+                          <option value="fast">Fast</option>
+                          <option value="eat">Eat</option>
+                        </select>
+                      </td>
+                      <td className="py-2 pr-3 text-right">{d.kcal.toLocaleString()}</td>
+                      <td className={`py-2 pr-3 text-right ${over ? "font-semibold text-red-600" : ""}`}>
+                        {d.eatenKcal !== undefined ? d.eatenKcal.toLocaleString() : ""}
+                      </td>
+                      <td className="py-2 pr-3 text-right">{d.proteinG ? `${d.proteinG}g` : "–"}</td>
+                      <td className="py-2 pr-3 text-right">{steps !== undefined ? steps.toLocaleString() : ""}</td>
+                      <td className="py-2 pr-3 text-right">{d.projectedLb}</td>
+                      <td className="py-2 pr-3 text-right">{actual ? actual.lb : ""}</td>
+                      <td className="py-2 text-right text-xs text-accent-600">{open ? "Close" : "Log"}</td>
+                    </tr>
+                    {open && (
+                      <tr className="border-b border-neutral-100 bg-neutral-50">
+                        <td colSpan={10} className="px-2 pb-4 pt-1">
+                          <DayEditor
+                            day={d}
+                            log={dayLog(value.logs, d.date)}
+                            steps={steps}
+                            weight={actual?.lb}
+                            meals={meals}
+                            previous={[...(value.logs ?? [])].reverse().find((l) => l.date < d.date && l.meals.length)}
+                            onLog={saveLog}
+                            onWeight={(lb) => setWeightFor(d.date, lb)}
+                            onNewMeal={(m) => saveMeals([...meals, m])}
+                          />
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
                 );
               })}
             </tbody>
@@ -224,6 +304,8 @@ export function FitnessClient({ initial, today, userId }: { initial: FitnessData
           water. Not medical advice: check with a GP first if you have a health condition or take medication.
         </p>
       </section>
+
+      <MealLibrary meals={meals} onChange={saveMeals} />
 
       {/* Settings */}
       <details className="card p-5">
@@ -381,5 +463,234 @@ function WeightChart({ plan, weights, goal }: { plan: PlanDay[]; weights: { date
         </text>
       ))}
     </svg>
+  );
+}
+
+/* ------------------------------ day logging ------------------------------ */
+
+function DayEditor({
+  day,
+  log,
+  steps,
+  weight,
+  meals,
+  previous,
+  onLog,
+  onWeight,
+  onNewMeal,
+}: {
+  day: PlanDay;
+  log: DayLog;
+  steps: number | undefined;
+  weight: number | undefined;
+  meals: Meal[];
+  previous: DayLog | undefined;
+  onLog: (log: DayLog) => void;
+  onWeight: (lb: number | null) => void;
+  onNewMeal: (meal: Meal) => void;
+}) {
+  const [adding, setAdding] = useState(false);
+  const [name, setName] = useState("");
+  const [kcal, setKcal] = useState("");
+  const [keep, setKeep] = useState(true);
+  const total = log.meals.reduce((n, m) => n + (m.kcal || 0), 0);
+  const left = day.kcal - total;
+
+  function addMeal(m: Meal) {
+    onLog({ ...log, meals: [...log.meals, { id: uid(), mealId: m.id, name: m.name, kcal: m.kcal }] });
+  }
+
+  function addNew(e: React.FormEvent) {
+    e.preventDefault();
+    const n = Number(kcal);
+    if (!name.trim() || !Number.isFinite(n) || n < 0) return;
+    const meal: Meal = { id: `m-${uid()}`, name: name.trim(), kcal: Math.round(n) };
+    if (keep) onNewMeal(meal);
+    addMeal(meal);
+    setName("");
+    setKcal("");
+    setAdding(false);
+  }
+
+  return (
+    <div className="grid gap-4 rounded-lg border border-neutral-200 bg-white p-4 md:grid-cols-[1fr_14rem]">
+      <div>
+        <div className="mb-2 flex items-baseline justify-between gap-2">
+          <p className="text-sm font-semibold text-neutral-800">What you ate</p>
+          <p className={`text-sm font-semibold ${left < -50 ? "text-red-600" : "text-neutral-700"}`}>
+            {total.toLocaleString()} / {day.kcal.toLocaleString()} kcal
+            <span className="ml-1 text-xs font-normal text-neutral-500">
+              {left >= 0 ? `${left.toLocaleString()} left` : `${(-left).toLocaleString()} over`}
+            </span>
+          </p>
+        </div>
+        {log.meals.length > 0 ? (
+          <ul className="mb-3 divide-y divide-neutral-100 rounded-lg border border-neutral-100 text-sm">
+            {log.meals.map((m) => (
+              <li key={m.id} className="flex items-center gap-2 px-3 py-1.5">
+                <span className="min-w-0 flex-1 truncate">{m.name}</span>
+                <span className="text-neutral-500">{m.kcal} kcal</span>
+                <button
+                  onClick={() => onLog({ ...log, meals: log.meals.filter((x) => x.id !== m.id) })}
+                  className="text-xs text-neutral-300 hover:text-red-600"
+                  aria-label={`Remove ${m.name}`}
+                >
+                  ✕
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mb-3 text-xs text-neutral-400">Nothing logged yet.</p>
+        )}
+
+        <div className="flex flex-wrap gap-2">
+          <select
+            className="input max-w-xs py-1.5 text-sm"
+            value=""
+            onChange={(e) => {
+              const v = e.target.value;
+              if (v === "__new") setAdding(true);
+              else {
+                const m = meals.find((x) => x.id === v);
+                if (m) addMeal(m);
+              }
+            }}
+          >
+            <option value="">+ Add a meal…</option>
+            {meals.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.name} · {m.kcal} kcal
+              </option>
+            ))}
+            <option value="__new">+ Something else…</option>
+          </select>
+          {previous && log.meals.length === 0 && (
+            <button
+              onClick={() => onLog({ ...log, meals: previous.meals.map((m) => ({ ...m, id: uid() })) })}
+              className="btn-secondary px-3 py-1.5 text-xs"
+              title={`Copy the meals from ${previous.date}`}
+            >
+              Same as {fmtDate(previous.date)}
+            </button>
+          )}
+        </div>
+
+        {adding && (
+          <form onSubmit={addNew} className="mt-2 flex flex-wrap items-center gap-2">
+            <input autoFocus className="input min-w-[10rem] flex-1 py-1.5 text-sm" placeholder="Meal" value={name} onChange={(e) => setName(e.target.value)} />
+            <input className="input w-24 py-1.5 text-sm" inputMode="numeric" placeholder="kcal" value={kcal} onChange={(e) => setKcal(e.target.value)} />
+            <label className="flex items-center gap-1 text-xs text-neutral-600">
+              <input type="checkbox" checked={keep} onChange={(e) => setKeep(e.target.checked)} /> Save to my meals
+            </label>
+            <button type="submit" className="btn-primary px-3 py-1.5 text-xs">
+              Add
+            </button>
+            <button type="button" onClick={() => setAdding(false)} className="btn-ghost px-2 py-1.5 text-xs">
+              Cancel
+            </button>
+          </form>
+        )}
+      </div>
+
+      <div className="space-y-3">
+        <NumberField
+          label="Steps"
+          value={steps}
+          placeholder="e.g. 8500"
+          onSave={(n) => onLog({ ...log, steps: n ?? undefined })}
+        />
+        <NumberField label="Weight (lb)" value={weight} placeholder="e.g. 183.4" decimal onSave={(n) => onWeight(n)} />
+      </div>
+    </div>
+  );
+}
+
+function NumberField({
+  label,
+  value,
+  placeholder,
+  decimal,
+  onSave,
+}: {
+  label: string;
+  value: number | undefined;
+  placeholder: string;
+  decimal?: boolean;
+  onSave: (n: number | null) => void;
+}) {
+  const [text, setText] = useState(value !== undefined ? String(value) : "");
+  useEffect(() => setText(value !== undefined ? String(value) : ""), [value]);
+  const commit = () => {
+    const t = text.trim().replace(/,/g, decimal ? "." : "");
+    if (!t) return value !== undefined && onSave(null);
+    const n = Number(t);
+    if (Number.isFinite(n) && n > 0 && n !== value) onSave(decimal ? Math.round(n * 10) / 10 : Math.round(n));
+  };
+  return (
+    <div>
+      <label className="label">{label}</label>
+      <input
+        className="input py-1.5"
+        inputMode={decimal ? "decimal" : "numeric"}
+        placeholder={placeholder}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => e.key === "Enter" && commit()}
+      />
+    </div>
+  );
+}
+
+function MealLibrary({ meals, onChange }: { meals: Meal[]; onChange: (m: Meal[]) => void }) {
+  const [name, setName] = useState("");
+  const [kcal, setKcal] = useState("");
+  return (
+    <details className="card p-5">
+      <summary className="cursor-pointer font-semibold">My meals ({meals.length})</summary>
+      <p className="mt-2 text-xs text-neutral-500">These appear in the meal dropdown when you log a day. Click a name or number to change it.</p>
+      <ul className="mt-3 divide-y divide-neutral-100 text-sm">
+        {meals.map((m) => (
+          <li key={m.id} className="flex items-center gap-2 py-1.5">
+            <input
+              className="min-w-0 flex-1 rounded border border-transparent px-1 py-0.5 hover:border-neutral-200 focus:border-neutral-300 focus:outline-none"
+              defaultValue={m.name}
+              onBlur={(e) => e.target.value.trim() && e.target.value !== m.name && onChange(meals.map((x) => (x.id === m.id ? { ...x, name: e.target.value.trim() } : x)))}
+            />
+            <input
+              className="w-20 rounded border border-transparent px-1 py-0.5 text-right hover:border-neutral-200 focus:border-neutral-300 focus:outline-none"
+              inputMode="numeric"
+              defaultValue={m.kcal}
+              onBlur={(e) => {
+                const n = Number(e.target.value);
+                if (Number.isFinite(n) && n >= 0 && n !== m.kcal) onChange(meals.map((x) => (x.id === m.id ? { ...x, kcal: Math.round(n) } : x)));
+              }}
+            />
+            <span className="text-xs text-neutral-400">kcal</span>
+            <button onClick={() => onChange(meals.filter((x) => x.id !== m.id))} className="text-xs text-neutral-300 hover:text-red-600" aria-label={`Delete ${m.name}`}>
+              ✕
+            </button>
+          </li>
+        ))}
+      </ul>
+      <form
+        className="mt-3 flex flex-wrap gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const n = Number(kcal);
+          if (!name.trim() || !Number.isFinite(n) || n < 0) return;
+          onChange([...meals, { id: `m-${uid()}`, name: name.trim(), kcal: Math.round(n) }]);
+          setName("");
+          setKcal("");
+        }}
+      >
+        <input className="input min-w-[12rem] flex-1 py-1.5 text-sm" placeholder="New meal, e.g. Salmon, rice and greens" value={name} onChange={(e) => setName(e.target.value)} />
+        <input className="input w-24 py-1.5 text-sm" inputMode="numeric" placeholder="kcal" value={kcal} onChange={(e) => setKcal(e.target.value)} />
+        <button type="submit" className="btn-secondary px-3 py-1.5 text-sm">
+          Add meal
+        </button>
+      </form>
+    </details>
   );
 }

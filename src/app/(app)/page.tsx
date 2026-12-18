@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { snapshotTotal, monthLabel } from "@/lib/personal/finance";
-import { buildPlan, latestWeight } from "@/lib/personal/fitness";
+import { actualsFrom, buildPlan, latestWeight } from "@/lib/personal/fitness";
 import { eur, loadEverything } from "@/lib/personal/metrics";
 import { columnCards, COLUMNS } from "@/lib/personal/todo";
 import { HORIZONS, progress, VISION_AREAS } from "@/lib/personal/vision";
@@ -53,7 +53,7 @@ export default async function HomePage() {
   const change = prev ? all.netWorth - snapshotTotal(prev) : null;
 
   // Fitness: today in the plan.
-  const plan = buildPlan(fitness.profile);
+  const plan = buildPlan(fitness.profile, actualsFrom(fitness));
   const day = plan.days.find((d) => d.date === today);
   const weight = latestWeight(fitness.weights);
 
