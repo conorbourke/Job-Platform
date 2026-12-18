@@ -23,7 +23,7 @@ export default async function FormFillerPage({
     supabase
       .from("applications")
       .select("id, job_title, status, companies(name)")
-      .neq("status", "rejected")
+      .not("status", "in", "(rejected,no_response,deleted)")
       .order("created_at", { ascending: false })
       .limit(100),
   ]);

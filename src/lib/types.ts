@@ -8,7 +8,13 @@ export type ApplicationStatus =
   | "screening_call"
   | "in_person"
   | "next_scheduled"
-  | "rejected";
+  | "rejected"
+  | "no_response"
+  | "deleted";
+
+/** Statuses that end an application (shown in the collapsed "Closed" section). */
+export const CLOSED_STATUSES: ApplicationStatus[] = ["rejected", "no_response", "deleted"];
+export const isClosedStatus = (s: string) => (CLOSED_STATUSES as string[]).includes(s);
 export type ApplicationType = "email" | "web_form";
 export type Suitability = "low" | "medium" | "high";
 export type ApplicationSource = "suggested" | "application_form" | "manual";

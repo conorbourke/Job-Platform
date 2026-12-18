@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import type { TrackerRow } from "@/lib/sort";
 import type { ApplicationStatus, Company } from "@/lib/types";
-import { STATUS_LABELS, STATUS_BADGE_CLASSES, formatDate, formatDateTime } from "@/lib/labels";
+import { STATUS_LABELS, STATUS_BADGE_CLASSES, formatDate, formatDateTime, statusSaveError } from "@/lib/labels";
 import { ApplicationDetail } from "@/components/application-detail";
 import { ScheduleInterview } from "@/components/schedule-interview";
 import Link from "next/link";
@@ -95,7 +95,9 @@ export function TrackerClient({
     if (status === "applied") {
       patch.date_submitted = new Date().toISOString().slice(0, 10);
     }
-    await supabase.from("applications").update(patch).eq("id", id);
+    const { error } = await supabase.from("applications").update(patch).eq("id", id);
+    const problem = statusSaveError(error);
+    if (problem) window.alert(problem);
     router.refresh();
   }
 
@@ -170,7 +172,7 @@ export function TrackerClient({
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold tracking-tight">Applied</h1>
         <span className="text-sm text-neutral-500">
-          {toApplyCount} to apply · {applied.length} applied · {rejected.length} rejected
+          {toApplyCount} to apply · {applied.length} applied · {rejected.length} closed
         </span>
       </div>
 
@@ -232,14 +234,14 @@ export function TrackerClient({
               </table>
             </div>
 
-            {/* Rejected: collapsed at the very bottom */}
+            {/* Closed (rejected, no response, deleted): collapsed at the very bottom */}
             <div className="mt-6">
               <button
                 onClick={() => setShowRejected(!showRejected)}
                 className="flex items-center gap-2 text-sm font-medium text-neutral-500 hover:text-neutral-800"
               >
                 <span className={`transition-transform ${showRejected ? "rotate-90" : ""}`}>▸</span>
-                Rejected ({rejected.length})
+                Closed: rejected, no response, deleted ({rejected.length})
               </button>
               {showRejected && rejected.length > 0 && (
                 <div className="card mt-3 overflow-x-auto opacity-75">
