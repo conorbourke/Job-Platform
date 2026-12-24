@@ -7,6 +7,7 @@ import {
   actualsFrom,
   buildPlan,
   dayLog,
+  daysBetween,
   DEFAULT_MEALS,
   latestWeight,
   LB_PER_KG,
@@ -71,7 +72,7 @@ export function FitnessClient({ initial, today, userId }: { initial: FitnessData
     const ws = XLSX.utils.json_to_sheet(planSheetRows(plan, value));
     ws["!cols"] = [5, 11, 8, 22, 12, 12, 11, 9, 20, 18, 80].map((w) => ({ wch: w }));
     const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "60-day plan");
+    XLSX.utils.book_append_sheet(wb, ws, `${p.days}-day plan`);
     XLSX.writeFile(wb, `Fasting plan ${p.startDate}.xlsx`);
   }
 
@@ -313,6 +314,16 @@ export function FitnessClient({ initial, today, userId }: { initial: FitnessData
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Field label="Start date">
             <input type="date" className="input" value={p.startDate} onChange={(e) => e.target.value && setProfile({ startDate: e.target.value })} />
+          </Field>
+          <Field label="End date">
+            <input
+              type="date"
+              className="input"
+              min={addDaysLocal(p.startDate, 13)}
+              max={addDaysLocal(p.startDate, 179)}
+              value={plan.endDate}
+              onChange={(e) => e.target.value && setProfile({ days: clamp(daysBetween(p.startDate, e.target.value) + 1, 14, 180) })}
+            />
           </Field>
           <Field label="Days">
             <input type="number" min={14} max={180} className="input" value={p.days} onChange={(e) => setProfile({ days: clamp(Number(e.target.value), 14, 180) })} />
