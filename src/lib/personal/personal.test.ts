@@ -72,10 +72,23 @@ describe("fitness plan", () => {
     expect(m.changed).toBe(true);
     expect(m.data.profile).toMatchObject({ startLb: 185, startDate: "2026-12-17" });
     expect(m.data.weights).toEqual([{ date: "2026-12-17", lb: 185, source: "manual" }]);
+    expect(m.data.profile.days).toBe(74); // and runs to 28 Feb
     expect(migrateFitness(m.data).changed).toBe(false);
     // Hand-edited settings are left alone.
     const edited = migrateFitness({ ...old, profile: { ...old.profile, startLb: 190 } });
     expect(edited.data.profile.startLb).toBe(190);
+  });
+
+  it("stretches an untouched 60-day plan from 17 Dec to end on 28 Feb", () => {
+    const saved = { ...f, profile: { ...f.profile, days: 60 }, migrations: ["start-185-2026-12-17"] };
+    const m = migrateFitness(saved);
+    expect(m.changed).toBe(true);
+    expect(m.data.profile.days).toBe(74);
+    expect(buildPlan(m.data.profile).endDate).toBe("2027-02-28");
+    expect(migrateFitness(m.data).changed).toBe(false);
+    // A length you set yourself is left alone.
+    const custom = migrateFitness({ ...saved, profile: { ...saved.profile, days: 90 } });
+    expect(custom.data.profile.days).toBe(90);
   });
 
   it("updates the seeded weight goals", () => {

@@ -108,7 +108,7 @@ export function defaultFitness(today: string): FitnessData {
     daily: [],
     meals: DEFAULT_MEALS,
     logs: [],
-    migrations: [START_185],
+    migrations: [START_185, END_28_FEB],
   };
 }
 
@@ -126,23 +126,46 @@ export const DEFAULT_MEALS: Meal[] = [
   { id: "m-snack", name: "Snack: fruit or yoghurt", kcal: 120 },
 ];
 
+const END_28_FEB = "end-2027-02-28";
+
 /**
- * One-off fix: the starting weight is 185 lb, weighed on 17 Dec 2026 (the
- * first version assumed 180 lb from 17 Dec). Applied once to saved data that
- * still has the untouched original start; anything changed by hand is left.
+ * One-off fixes to saved data, each applied once (tracked in `migrations`).
+ * Only data still matching the original, untouched setup is changed.
+ *  - start-185: the starting weight is 185 lb, weighed on 17 Dec 2026 (the
+ *    first version assumed 180 lb from 17 Dec).
+ *  - end-28-feb: the plan runs to 28 Feb 2027 (74 days) instead of 60 days.
  */
 export function migrateFitness(data: FitnessData): { data: FitnessData; changed: boolean } {
-  if (data.migrations?.includes(START_185)) return { data, changed: false };
-  const p = data.profile;
-  const untouched = p.startLb === 180 && p.startDate >= "2026-12-16" && p.startDate <= "2026-12-18";
-  const next: FitnessData = { ...data, migrations: [...(data.migrations ?? []), START_185] };
-  if (untouched) {
-    next.profile = { ...p, startLb: 185, startDate: "2026-12-17" };
-    if (!data.weights.some((w) => w.date === "2026-12-17")) {
-      next.weights = upsertWeight(data.weights, { date: "2026-12-17", lb: 185, source: "manual" });
+  const done = new Set(data.migrations ?? []);
+  let next = data;
+  let changed = false;
+
+  if (!done.has(START_185)) {
+    const p = next.profile;
+    const untouched = p.startLb === 180 && p.startDate >= "2026-12-16" && p.startDate <= "2026-12-18";
+    next = { ...next, migrations: [...(next.migrations ?? []), START_185] };
+    if (untouched) {
+      next.profile = { ...p, startLb: 185, startDate: "2026-12-17" };
+      if (!next.weights.some((w) => w.date === "2026-12-17")) {
+        next.weights = upsertWeight(next.weights, { date: "2026-12-17", lb: 185, source: "manual" });
+      }
     }
+    changed = true;
   }
-  return { data: next, changed: true };
+
+  if (!done.has(END_28_FEB)) {
+    const p = next.profile;
+    next = { ...next, migrations: [...(next.migrations ?? []), END_28_FEB] };
+    if (p.startDate === "2026-12-17" && p.days === 60) next.profile = { ...p, days: daysBetween(p.startDate, "2027-02-28") + 1 };
+    changed = true;
+  }
+
+  return { data: next, changed };
+}
+
+/** Whole days from one date to another (YYYY-MM-DD). */
+export function daysBetween(from: string, to: string): number {
+  return Math.round((new Date(`${to}T12:00:00Z`).getTime() - new Date(`${from}T12:00:00Z`).getTime()) / 86400000);
 }
 
 export function addDays(iso: string, n: number): string {
