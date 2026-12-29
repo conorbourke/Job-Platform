@@ -5,6 +5,7 @@ import { snapshotTotal, monthLabel } from "@/lib/personal/finance";
 import { actualsFrom, buildPlan, latestWeight } from "@/lib/personal/fitness";
 import { eur, loadEverything } from "@/lib/personal/metrics";
 import { columnCards, COLUMNS } from "@/lib/personal/todo";
+import { accountStats } from "@/lib/personal/accounts";
 import { defaultPrivacy, privacyStats, withDirectory, type PrivacyData } from "@/lib/personal/privacy";
 import { loadStore } from "@/lib/personal/store";
 import { HORIZONS, progress, VISION_AREAS } from "@/lib/personal/vision";
@@ -50,6 +51,7 @@ export default async function HomePage() {
     loadStore<PrivacyData>(supabase, user.id, "privacy", defaultPrivacy),
   ]);
   const priv = privacyStats(withDirectory(privacy), today);
+  const acct = accountStats(privacy.accounts ?? []);
 
   // Finance: change vs the last finished month.
   const finished = finance.snapshots.filter((s) => s.month < today.slice(0, 7));
@@ -183,6 +185,11 @@ export default async function HomePage() {
             {priv.toSend + priv.resend > 0 && <li className="text-amber-700">✉ {priv.toSend + priv.resend} removal requests due</li>}
             {priv.followup > 0 && <li className="text-red-600">⚠ {priv.followup} brokers overdue: send a follow-up</li>}
             {priv.newFindings > 0 && <li className="text-amber-700">🔎 {priv.newFindings} new places showing your details</li>}
+            {acct.total > 0 && (
+              <li className={acct.deleted === acct.total ? "text-green-700" : "text-neutral-600"}>
+                🗑 {acct.deleted} of {acct.total} old accounts deleted
+              </li>
+            )}
             {priv.toSend + priv.resend + priv.followup + priv.newFindings === 0 && <li className="text-green-700">✓ Nothing due right now</li>}
           </ul>
         </Card>

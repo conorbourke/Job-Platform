@@ -83,6 +83,8 @@ export interface ScanRun {
 export interface PrivacyData {
   profile: PrivacyProfile;
   sites: Site[];
+  /** Accounts to delete, imported from a password-manager export (see accounts.ts). */
+  accounts?: import("./accounts").Account[];
   lastScan?: string;
   scans?: ScanRun[];
 }

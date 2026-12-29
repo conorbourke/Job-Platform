@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { SaveBadge, useStore } from "@/components/use-store";
 import { gmailComposeLink } from "@/lib/apply";
 import { newId } from "@/lib/personal/finance";
+import { AccountsSection } from "./accounts-section";
 import {
   addDaysIso,
   CATEGORY_LABELS,
@@ -128,6 +129,8 @@ export function PrivacyClient({ initial, today }: { initial: PrivacyData; today:
           <input className="input sm:col-span-2" placeholder="Previous addresses (optional)" value={p.previousAddresses ?? ""} onChange={(e) => setProfile({ previousAddresses: e.target.value })} />
         </div>
       </details>
+
+      <AccountsSection accounts={value.accounts ?? []} fullName={p.fullName} update={update} today={today} />
 
       {/* Send */}
       <section className="card space-y-5 p-5">
