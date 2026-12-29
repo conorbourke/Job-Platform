@@ -12,7 +12,7 @@ import {
   type Txn,
 } from "./finance";
 import { actualsFrom, buildPlan, dayLog, defaultFitness, migrateFitness, planSheetRows, PROTECTED_DAYS, stepsFor, upsertLog, upsertWeight } from "./fitness";
-import { daysLeft, defaultPrivacy, erasureEmail } from "./privacy";
+import { daysLeft, defaultPrivacy, emailBatches, erasureEmail, markRequested, mergeFindings, privacyStats, siteDue, withDirectory } from "./privacy";
 import { isStoreName } from "./store";
 import { columnCards, moveCard, type Card } from "./todo";
 import { migrateVision, progress, type Goal } from "./vision";
@@ -272,5 +272,80 @@ describe("privacy", () => {
   it("only allows known store names", () => {
     expect(isStoreName("finance")).toBe(true);
     expect(isStoreName("../secrets")).toBe(false);
+  });
+});
+
+describe("privacy service", () => {
+  const profile = { fullName: "Jane Doe", emails: "jane@example.com", address: "1 Main St, Belfast" };
+
+  it("adds the broker directory and fills routes without losing your progress", () => {
+    const old = {
+      profile,
+      sites: [
+        { id: "zoominfo", name: "ZoomInfo (B2B contact data)", url: "https://www.zoominfo.com/", category: "marketing" as const, status: "requested" as const, requestedAt: "2026-12-01" },
+        { id: "custom", name: "Old forum", url: "https://forum.example.com/u/jane", category: "other" as const, status: "found" as const },
+      ],
+    };
+    const merged = withDirectory(old);
+    const zi = merged.sites.find((s) => s.id === "zoominfo")!;
+    expect(zi).toMatchObject({ status: "requested", requestedAt: "2026-12-01", privacyEmail: "privacy@zoominfo.com", category: "b2b", fromDirectory: true });
+    expect(merged.sites.find((s) => s.id === "custom")?.status).toBe("found");
+    expect(merged.sites.some((s) => s.id === "transunion-uk")).toBe(true);
+    expect(withDirectory(merged).sites).toHaveLength(merged.sites.length); // idempotent
+  });
+
+  it("knows what's due: send, re-send after 60 days, follow-up after a month", () => {
+    const base = { id: "x", name: "X", url: "https://x.com", category: "b2b" as const, privacyEmail: "p@x.com" };
+    expect(siteDue({ ...base, status: "to_check" }, "2026-12-29")).toBe("send");
+    expect(siteDue({ ...base, status: "requested", requestedAt: "2026-12-10" }, "2026-12-29")).toBeNull();
+    expect(siteDue({ ...base, status: "requested", requestedAt: "2026-11-20" }, "2026-12-29")).toBe("followup");
+    expect(siteDue({ ...base, status: "requested", requestedAt: "2026-11-20", followedUpAt: "2026-12-22" }, "2026-12-29")).toBeNull();
+    expect(siteDue({ ...base, status: "removed", requestedAt: "2026-10-20" }, "2026-12-29")).toBe("resend");
+    expect(siteDue({ ...base, status: "not_found" }, "2026-12-29")).toBeNull();
+    expect(siteDue({ ...base, status: "removed", oneOff: true, requestedAt: "2026-01-01" }, "2026-12-29")).toBeNull();
+  });
+
+  it("batches brokers into BCC Gmail drafts addressed to you", () => {
+    const sites = Array.from({ length: 20 }, (_, i) => ({
+      id: `b${i}`,
+      name: `B${i}`,
+      url: `https://b${i}.com`,
+      category: "b2b" as const,
+      status: "to_check" as const,
+      privacyEmail: `privacy@b${i}.com`,
+    }));
+    const batches = emailBatches(sites, profile, "erasure");
+    expect(batches.map((b) => b.count)).toEqual([15, 5]);
+    const q = new URL(batches[0].url).searchParams;
+    expect(q.get("to")).toBe("jane@example.com");
+    expect(q.get("bcc")?.split(",")).toHaveLength(15);
+    expect(q.get("body")).toContain("Article 17");
+    expect(q.get("body")).toContain("Address: 1 Main St, Belfast");
+    const after = markRequested(sites, batches[0].ids, "2026-12-29");
+    expect(after.filter((s) => s.status === "requested")).toHaveLength(15);
+    expect(after[0].timesRequested).toBe(1);
+  });
+
+  it("merges scan findings: flags known sites, adds new ones once", () => {
+    const data = withDirectory({ profile, sites: [] });
+    const r = mergeFindings(
+      data,
+      [
+        { name: "192.com", url: "https://www.192.com/people/jane-doe", what: "Name and address" },
+        { name: "Some Directory", url: "https://dir.example.org/jane" },
+        { name: "Bad", url: "not a url" },
+      ],
+      "2026-12-29"
+    );
+    expect(r.found).toBe(2);
+    expect(r.added).toBe(1);
+    expect(r.data.sites.find((s) => s.id === "192")).toMatchObject({ status: "found", foundAt: "2026-12-29", url: "https://www.192.com/" });
+    expect(r.data.sites.find((s) => s.id === "found-dir.example.org")?.status).toBe("found");
+    expect(r.data.lastScan).toBe("2026-12-29");
+    const again = mergeFindings(r.data, [{ name: "Some Directory", url: "https://dir.example.org/jane" }], "2026-12-30");
+    expect(again.added).toBe(0);
+    const stats = privacyStats(again.data, "2026-12-30");
+    expect(stats.newFindings).toBe(2);
+    expect(stats.covered).toBeGreaterThan(15);
   });
 });

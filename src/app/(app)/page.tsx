@@ -5,6 +5,8 @@ import { snapshotTotal, monthLabel } from "@/lib/personal/finance";
 import { actualsFrom, buildPlan, latestWeight } from "@/lib/personal/fitness";
 import { eur, loadEverything } from "@/lib/personal/metrics";
 import { columnCards, COLUMNS } from "@/lib/personal/todo";
+import { defaultPrivacy, privacyStats, withDirectory, type PrivacyData } from "@/lib/personal/privacy";
+import { loadStore } from "@/lib/personal/store";
 import { HORIZONS, progress, VISION_AREAS } from "@/lib/personal/vision";
 
 export const metadata = { title: "Home" };
@@ -36,7 +38,7 @@ export default async function HomePage() {
   const weekAhead = new Date(`${today}T00:00:00`);
   weekAhead.setDate(weekAhead.getDate() + 7);
 
-  const [{ count: toApply }, { data: interviews }] = await Promise.all([
+  const [{ count: toApply }, { data: interviews }, privacy] = await Promise.all([
     supabase.from("applications").select("id", { count: "exact", head: true }).eq("status", "draft"),
     supabase
       .from("interviews")
@@ -45,7 +47,9 @@ export default async function HomePage() {
       .lte("scheduled_at", weekAhead.toISOString())
       .order("scheduled_at")
       .limit(3),
+    loadStore<PrivacyData>(supabase, user.id, "privacy", defaultPrivacy),
   ]);
+  const priv = privacyStats(withDirectory(privacy), today);
 
   // Finance: change vs the last finished month.
   const finished = finance.snapshots.filter((s) => s.month < today.slice(0, 7));
@@ -172,7 +176,15 @@ export default async function HomePage() {
         </Card>
 
         <Card title="Privacy" href="/privacy">
-          <p className="text-neutral-500">See where your details are online and track removal requests.</p>
+          <p>
+            <strong>{priv.requested}</strong> of {priv.covered} brokers asked · <strong>{priv.removed}</strong> removed
+          </p>
+          <ul className="mt-2 space-y-1 text-xs">
+            {priv.toSend + priv.resend > 0 && <li className="text-amber-700">✉ {priv.toSend + priv.resend} removal requests due</li>}
+            {priv.followup > 0 && <li className="text-red-600">⚠ {priv.followup} brokers overdue: send a follow-up</li>}
+            {priv.newFindings > 0 && <li className="text-amber-700">🔎 {priv.newFindings} new places showing your details</li>}
+            {priv.toSend + priv.resend + priv.followup + priv.newFindings === 0 && <li className="text-green-700">✓ Nothing due right now</li>}
+          </ul>
         </Card>
       </div>
     </div>
