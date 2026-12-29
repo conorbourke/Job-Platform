@@ -1,0 +1,25 @@
+name: Daily privacy scan
+
+# Searches the web for new pages showing the owner's details (Privacy tab).
+# Uses the same CRON_SECRET / APP_BASE_URL repo secrets as the job run.
+
+on:
+  schedule:
+    - cron: "17 7 * * *" # 07:17 UTC daily
+  workflow_dispatch: {}
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Call privacy scan cron
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          APP_BASE_URL: ${{ secrets.APP_BASE_URL }}
+        run: |
+          BASE="${APP_BASE_URL:-https://dashboard.conorbourke.workers.dev}"
+          code=$(curl -s -o /tmp/out.json -w "%{http_code}" --max-time 290 \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            "$BASE/api/cron/privacy")
+          echo "HTTP $code"; cat /tmp/out.json; echo
+          test "$code" = "200"
