@@ -1,0 +1,50 @@
+// Heads-up display: minimap, flight strip, mission progress, turnaround board, prompts and captions.
+import { MiniMap, BigMap } from './map.js';
+import { drawPFD } from '../aircraft/instruments.js';
+import { STAGES } from '../game/session.js';
+import { FLAPS } from '../sim/physics.js';
+import { clamp, pad, KT } from '../core/math.js';
+
+const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+const set = (e, t) => { t = String(t); if (e._t !== t) { e._t = t; e.textContent = t; } };
+const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+const mmss = (s) => `${Math.floor(s / 60)}:${pad(Math.floor(s % 60), 2)}`;
+export class HUD {
+  constructor(root, onAction) {
+    this.root = el('div', 'hud'); root.append(this.root); const R = this.root; this.on = onAction;
+    // mission progress
+    this.prog = el('div', 'prog'); this.steps = STAGES.slice(0, 8).map(([, n]) => { const s = el('div', 'st', `<i></i><span>${n}</span>`); this.prog.append(s); return s; }); R.append(this.prog);
+    this.info = el('div', 'info', '<b></b><span></span><em></em>'); R.append(this.info); [this.iA, this.iB, this.iC] = this.info.children;
+    // minimap
+    this.mapBox = el('div', 'mini'); const c1 = el('canvas'); this.mapBox.append(c1); R.append(this.mapBox); this.mini = new MiniMap(c1);
+    // flight strip
+    this.strip = el('div', 'strip'); const pc = el('canvas', 'pfd'); pc.width = pc.height = 384; this.pfd = pc.getContext('2d'); this.strip.append(pc);
+    const side = el('div', 'cfg', `<div class="thr"><div class="bar"><i></i></div><label>THR</label></div><div class="rows"><div class="r"><label>Gear</label><div class="gr"><i></i><i></i><i></i></div></div><div class="r"><label>Flaps</label><b class="fl">0</b></div><div class="r"><label>Brakes</label><b class="bk"></b></div><div class="r"><label>Autopilot</label><b class="ap"></b></div><div class="r"><label>Fuel</label><b class="fu"></b></div></div>`); this.strip.append(side); R.append(this.strip); const q = (s) => side.querySelector(s); this.cf = { thr: q('.bar i'), gear: q('.gr'), fl: q('.fl'), bk: q('.bk'), ap: q('.ap'), fu: q('.fu') };
+    // turnaround board
+    this.turn = el('div', 'turn', `<header><b>Turnaround</b><time></time></header><p class="stage"></p><div class="big"><div><span>Passengers on board</span><b class="px"></b></div><div><span>Bags in the hold</span><b class="bg"></b></div></div><ul></ul><footer><div class="nx"></div><button data-a="nextDest">Change <kbd>O</kbd></button></footer>`); R.append(this.turn); this.tT = this.turn.querySelector('time'); this.tS = this.turn.querySelector('.stage'); this.tP = this.turn.querySelector('.px'); this.tB = this.turn.querySelector('.bg'); this.tL = this.turn.querySelector('ul'); this.tN = this.turn.querySelector('.nx'); this.turn.addEventListener('click', (e) => { const a = e.target.closest('[data-a]'); if (a) this.on(a.dataset.a); });
+    // captions, prompt, toasts
+    this.subs = el('div', 'subs'); this.prompt = el('div', 'prompt'); this.toasts = el('div', 'toasts'); this.warn = el('div', 'warn'); this.card = el('div', 'card'); R.append(this.subs, this.prompt, this.toasts, this.warn, this.card); this.big = el('div', 'bigmap', '<canvas></canvas><button data-a="map">Close map <kbd>M</kbd></button>'); R.append(this.big); this.bm = new BigMap(this.big.querySelector('canvas')); this.big.addEventListener('click', (e) => { if (e.target.closest('[data-a]')) this.on('map'); }); this.acc = 0; this.t = 0;
+  }
+  show(v) { this.root.classList.toggle('on', v); } toggleMap(v) { this.mapOpen = v ?? !this.mapOpen; this.big.classList.toggle('on', this.mapOpen); }
+  toast(t, kind = '') { const e = el('div', 'toast ' + kind, esc(t)); this.toasts.append(e); while (this.toasts.children.length > 3) this.toasts.firstChild.remove(); setTimeout(() => e.classList.add('out'), 3200); setTimeout(() => e.remove(), 3700); }
+  caption(from, text) { const who = { twr: 'Tower', crew: 'Crew' }[from] || from; const e = el('div', 'sub ' + from, `<b>${who}</b>${esc(text)}`); this.subs.append(e); while (this.subs.children.length > 2) this.subs.firstChild.remove(); const d = 4200 + text.length * 45; setTimeout(() => e.classList.add('out'), d); setTimeout(() => e.remove(), d + 500); }
+  report(r) { this.card.innerHTML = `<header><span>${esc(r.flight)} ${esc(r.from.iata)} to ${esc(r.to.iata)}</span><b>${r.grade}</b></header><div class="score"><strong>${r.score}</strong><div class="stars">${'★'.repeat(r.stars)}<i>${'★'.repeat(5 - r.stars)}</i></div></div><dl><div><dt>Touchdown</dt><dd>${r.fpm} ft/min</dd></div><div><dt>Off centreline</dt><dd>${Math.abs(r.lat).toFixed(1)} m ${r.lat < 0 ? 'left' : 'right'}</dd></div><div><dt>Down the runway</dt><dd>${Math.round(r.along)} m</dd></div><div><dt>Stand accuracy</dt><dd>${r.park.toFixed(1)} m</dd></div><div><dt>Block time</dt><dd>${mmss(r.time)}</dd></div><div><dt>Fuel used</dt><dd>${Math.round(r.fuel)} kg</dd></div></dl>`; this.card.classList.add('on'); clearTimeout(this.ct); this.ct = setTimeout(() => this.card.classList.remove('on'), 17000); }
+  prompts(s, inv) {
+    const f = s.f, p = s.phase, up = inv ? '↑' : '↓', g = []; const k = (a, t, act) => g.push([a, t, act]); if (s.crash) return g;
+    if (p === 'gate' || p === 'turn') { if (s.turnaround.ready) k('P', 'Push back', 'action'); else k('N', 'Finish loading now', 'skip'); } else if (p === 'push') k('N', 'Skip push-back', 'skip');
+    else if (p === 'taxiOut' || p === 'taxiIn') { if (s.auto) k('T', 'Take control', 'auto'); else { k('W', 'Go'); k('S', 'Brake'); k('A D', 'Steer'); k('T', 'Auto-taxi', 'auto'); } k('N', p === 'taxiOut' ? 'Skip to runway' : 'Skip to stand', 'skip'); }
+    else if (p === 'takeoff' && f.onGround) { const vr = f.vref(5) * .94; if (s.auto) k('T', 'Take control', 'auto'); else if (f.ias > vr * .96) k(up, 'Hold to lift off'); else { k('W', f.throttle > .84 ? 'Take-off power set' : 'Hold for take-off power'); k('A D', 'Keep straight'); k('T', 'Auto take-off', 'auto'); } }
+    else if (p === 'rollout') { if (!s.auto) { k('S', 'Brake'); k('R', 'Reverse thrust'); } } else { if (s.auto) { k('T', 'Take control', 'auto'); if (p === 'enroute') k('Z', s.warp > 1 ? 'Normal speed' : 'Fast-forward', 'warp'); } else { k('A D', 'Turn'); k('↑ ↓', 'Climb, descend'); k('W S', 'Speed'); k('T', p === 'approach' ? 'Autoland' : 'Autopilot', 'auto'); } if (p === 'enroute') k('N', 'Skip to approach', 'skip'); } return g;
+  }
+  /** x: {s: session, n: nav, d: deck data, cam, cockpit, inv, fps, wxName} */
+  update(dt, x) {
+    const { s, n, d, cockpit } = x, f = s.f; this.t += dt; this.acc += dt; n.vehicles = null; if (s.turnaround.active) { const T = s.turnaround, c = Math.cos(T.g.rotation.y), q = Math.sin(T.g.rotation.y); n.vehicles = Object.values(T.v).filter((v) => v.r).map((v) => [T.g.position.x + v.x * c + v.z * q, T.g.position.z - v.x * q + v.z * c]); } this.mini.draw(n, dt); if (this.mapOpen) this.bm.draw({ ...n, route: s.fp?.pts });
+    this.strip.classList.toggle('off', cockpit); if (!cockpit) { this.pfd.canvas.width === 384 && drawPFD(this.pfd, d, 384); this.cf.thr.style.transform = `scaleY(${clamp(f.reverse ? .5 : f.throttle, 0.02, 1).toFixed(3)})`; this.cf.thr.className = f.reverse ? 'rev' : ''; }
+    if (this.acc < .12) return; this.acc = 0; const C = this.cf, gs = f.gearPos > .98 ? 'dn' : f.gearPos < .02 ? 'up' : 'mv'; C.gear.className = 'gr ' + gs; set(C.fl, Math.round(f.flapPos)); set(C.bk, f.parking ? 'PARK' : f.brake > .1 ? 'ON' : f.spoilerPos > .2 ? 'SPOILER' : 'OFF'); set(C.ap, s.auto ? (s.onGroundPhase ? 'TAXI' : 'ON') : 'OFF'); C.ap.className = 'ap ' + (s.auto ? 'on' : ''); set(C.fu, `${(f.fuel / 1000).toFixed(1)} t`);
+    const st = s.stage; if (st !== this.st) { this.st = st; this.steps.forEach((e, i) => { e.className = 'st ' + (i < st ? 'done' : i === st ? 'cur' : ''); }); } const h = Math.floor(s.hours), m = Math.floor((s.hours % 1) * 60); set(this.iA, `${pad(h, 2)}:${pad(m, 2)}`); set(this.iB, s.wxTo.name); set(this.iC, `${s.flight || ''}  ${s.D?.iata || ''} → ${s.A?.iata || ''}${s.warp > 1 ? '  ×' + s.warp : ''}`);
+    // turnaround
+    const T = s.turnaround, on = (s.phase === 'gate' || s.phase === 'turn') && T.active; this.turn.classList.toggle('on', on); if (on) { const left = Math.max(0, 96 - T.t) / T.rate; set(this.tT, T.ready ? 'Ready' : mmss(left)); set(this.tS, T.stage); set(this.tP, T.mode === 'arrive' ? 189 - T.c.paxOff + T.c.paxOn : T.c.paxOn); set(this.tB, T.mode === 'arrive' ? 142 - T.c.bagsOff + T.c.bagsOn : T.c.bagsOn); const ts = T.tasks.filter((t) => T.mode === 'arrive' || !/Off|cleaning/.test(t.k)); if (this.tL.children.length !== ts.length) { this.tL.innerHTML = ''; this.tr = ts.map((t) => { const li = el('li', '', `<span>${t.n}</span><b></b><div><i></i></div>`); this.tL.append(li); return li; }); } ts.forEach((t, i) => { const li = this.tr[i]; li.className = t.f >= 1 ? 'ok' : t.f > 0 ? 'go' : ''; set(li.children[1], t.f >= 1 ? t.v && /\//.test(t.v) ? t.v : 'Done' : t.f > 0 ? t.v || Math.round(t.f * 100) + '%' : 'Waiting'); li.querySelector('i').style.transform = `scaleX(${t.f.toFixed(3)})`; }); const nx = `Next: <b>${esc(s.A.full)}</b> <span>${esc(s.flight)}</span>`; if (this.nx !== nx) { this.nx = nx; this.tN.innerHTML = nx; } }
+    const ps = s.ended ? [] : this.prompts(s, x.inv), key = JSON.stringify(ps); if (key !== this.pk) { this.pk = key; this.prompt.innerHTML = ps.map(([a, t, act]) => `<span${act ? ` data-a="${act}"` : ''}>${a.split(' ').map((c) => `<kbd>${c}</kbd>`).join('')}${esc(t)}</span>`).join(''); this.prompt.querySelectorAll('[data-a]').forEach((e) => e.addEventListener('click', () => this.on(e.dataset.a))); }
+    const w = f.onGround ? '' : d.warn && d.warn !== 'STALL' ? d.warn : f.stall ? 'STALL: nose down, add speed' : f.overspeed ? 'TOO FAST: ease off' : d.warnCfg ? 'GEAR IS UP (G)' : ''; if (w !== this.wt) { this.wt = w; this.warn.textContent = w; this.warn.classList.toggle('on', !!w); } void KT; void FLAPS;
+  }
+}

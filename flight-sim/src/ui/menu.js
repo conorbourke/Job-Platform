@@ -1,0 +1,33 @@
+// Title screen, pause screen and settings. Plain DOM over the live 3D scene.
+import { AIRPORTS } from '../world/geo.js';
+import { WEATHER } from '../world/weather.js';
+import { QUALITY } from '../core/quality.js';
+import { pad } from '../core/math.js';
+
+const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+export const CONTROLS = [
+  ['Flying', [['W S', 'Faster, slower (brake on the ground)'], ['A D', 'Turn: steers on the ground, banks in the air'], ['↓ ↑', 'Nose up, nose down'], ['Q E', 'Rudder'], ['Space', 'Wheel brakes'], ['R', 'Reverse thrust after landing'], ['T', 'Autopilot: taxis, takes off, flies and lands']]],
+  ['Aircraft', [['G', 'Landing gear'], ['F', 'Flaps down a notch (Shift+F up)'], ['X', 'Speed brake'], ['B', 'Parking brake'], ['L', 'Lights'], ['K', 'Copilot works gear and flaps']]],
+  ['View', [['V', 'Cockpit or outside'], ['C', 'Next camera (1 to 6 pick one)'], ['Mouse', 'Drag to look, wheel to zoom'], ['M', 'Route map'], ['H', 'Guidance lines'], ['J', 'Hide the display']]],
+  ['Flight', [['P', 'Push back'], ['N', 'Skip ahead to the next stage'], ['Z', 'Fast-forward in the cruise'], ['O', 'Change next destination'], ['Esc', 'Pause']]],
+];
+const controlsHTML = () => `<div class="keys">${CONTROLS.map(([h, l]) => `<section><h3>${h}</h3>${l.map(([k, t]) => `<p><span>${k.split(' ').map((c) => `<kbd>${c}</kbd>`).join('')}</span>${t}</p>`).join('')}</section>`).join('')}</div>`;
+export class Menu {
+  /** cfg: persisted options. cb: {fly, resume, restart, quit, change(key,value)} */
+  constructor(root, cfg, cb) { this.cfg = cfg; this.cb = cb; this.root = el('div', 'menu'); root.append(this.root); this.view = null; }
+  seg(key, opts, cur = this.cfg[key]) { return `<div class="seg" data-k="${key}">${opts.map(([v, t]) => `<button data-v="${v}" class="${String(v) === String(cur) ? 'on' : ''}">${t}</button>`).join('')}</div>`; }
+  wire() {
+    this.root.querySelectorAll('.seg button').forEach((b) => b.addEventListener('click', () => { const k = b.parentElement.dataset.k, v = b.dataset.v; this.put(k, v === 'true' ? true : v === 'false' ? false : v); })); this.root.querySelectorAll('input[type=range]').forEach((r) => r.addEventListener('input', () => { this.cfg[r.name] = +r.value; const o = r.parentElement.querySelector('output'); if (o) o.textContent = this.fmt(r.name, +r.value); this.cb.change(r.name, +r.value); })); this.root.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => { const g = b.dataset.go; if (g === 'controls') { this.root.querySelector('.sheet').classList.toggle('on'); } else if (g === 'swap') { const a = this.cfg.from; this.cfg.from = this.cfg.to; this.cfg.to = a; this.cb.change('from', this.cfg.from); this.title(); } else this.cb[g](); }));
+  }
+  put(k, v) { const c = this.cfg; if (k === 'from' && v === c.to) c.to = c.from; if (k === 'to' && v === c.from) { c.from = c.to; } c[k] = v; this.cb.change(k, v); this.view === 'title' ? this.title() : this.pause(); }
+  fmt(n, v) { return n === 'hours' ? `${pad(Math.floor(v), 2)}:${pad((v % 1) * 60, 2)}` : Math.round(v * 100) + '%'; }
+  settings() { return `<div class="opt"><label>Weather</label>${this.seg('wx', Object.entries(WEATHER).map(([k, w]) => [k, w.name]))}</div><div class="opt"><label>Time of day</label><div class="rng"><input type="range" name="hours" min="0" max="23.75" step="0.25" value="${this.cfg.hours}" aria-label="Time of day"><output>${this.fmt('hours', this.cfg.hours)}</output></div></div><div class="opt"><label>Graphics</label>${this.seg('quality', Object.entries(QUALITY).map(([k, q]) => [k, q.name]))}</div>`; }
+  title() {
+    this.view = 'title'; const c = this.cfg, A = Object.values(AIRPORTS), side = (k) => `<div class="leg"><label>${k === 'from' ? 'From' : 'To'}</label><strong>${AIRPORTS[c[k]].iata}</strong>${this.seg(k, A.map((a) => [a.icao, a.name]))}</div>`;
+    this.root.className = 'menu title on'; this.root.innerHTML = `<div class="pane"><h1>Dublin to Belfast</h1><p class="lead">Fly a Ryanair 737 from stand to stand. The green line shows you where to taxi, the map lines you up, and T hands it all to the autopilot.</p><div class="route">${side('from')}<button class="swap" data-go="swap" aria-label="Swap airports">⇄</button>${side('to')}</div><div class="opt"><label>Start</label>${this.seg('start', [['gate', 'At the gate'], ['runway', 'On the runway'], ['approach', 'On approach']])}</div>${this.settings()}<div class="opt"><label>Flying</label>${this.seg('easy', [[true, 'Assisted'], [false, 'Hands-on']])}</div><div class="act"><button class="fly" data-go="fly">Fly</button><button class="ghost" data-go="controls">Controls</button></div></div><div class="sheet">${controlsHTML()}</div>`; this.wire();
+  }
+  pause() { this.view = 'pause'; const c = this.cfg; this.root.className = 'menu paused on'; this.root.innerHTML = `<div class="pane"><h1>Paused</h1><div class="act"><button class="fly" data-go="resume">Resume</button><button class="ghost" data-go="restart">Restart flight</button><button class="ghost" data-go="quit">Main menu</button></div>${this.settings()}<div class="opt"><label>Clock</label>${this.seg('flow', [[1, 'Real time'], [12, '12× faster'], [60, '60× faster']])}</div><div class="opt"><label>Volume</label><div class="rng"><input type="range" name="vol" min="0" max="1" step="0.05" value="${c.vol}" aria-label="Volume"><output>${this.fmt('vol', c.vol)}</output></div></div><div class="opt"><label>Voices</label>${this.seg('voice', [[true, 'On'], [false, 'Off']])}</div><div class="opt"><label>Nose up is</label>${this.seg('invert', [[false, 'Down arrow'], [true, 'Up arrow']])}</div></div><div class="sheet on">${controlsHTML()}</div>`; this.wire(); }
+  crash(why, tip) { this.view = 'crash'; this.root.className = 'menu crash on'; this.root.innerHTML = `<div class="pane"><h1>${why}</h1><p class="lead">${tip}</p><div class="act"><button class="fly" data-go="retry">Try again</button><button class="ghost" data-go="quit">Main menu</button></div></div>`; this.wire(); this.root.querySelector('.fly').focus(); }
+  hide() { this.view = null; this.root.className = 'menu'; }
+}
+export function loader(root) { const e = el('div', 'load', '<div><h1>Dublin to Belfast</h1><div class="bar"><i></i></div><p></p></div>'); root.append(e); const i = e.querySelector('i'), p = e.querySelector('p'); return { set(f, t) { i.style.transform = `scaleX(${f})`; p.textContent = t; }, done() { e.classList.add('out'); setTimeout(() => e.remove(), 900); }, fail(t) { e.classList.add('bad'); p.textContent = t; } }; }

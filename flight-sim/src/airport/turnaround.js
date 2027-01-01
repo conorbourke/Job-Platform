@@ -22,7 +22,7 @@ export class Turnaround {
   }
   /** Park the whole scene at a stand. mode: 'arrive' full turnaround, 'depart' boarding only */
   start(gate, mode = 'arrive') {
-    const A = gate.airport; this.gate = gate; this.g.position.set(gate.x, A.elev, gate.z); this.g.rotation.y = -gate.hdg * DEG; this.active = true; this.g.visible = true; this.done = false; this.mode = mode; this.t = mode === 'arrive' ? 0 : 42; this.rate = 1; this.ready = false; this.pushed = false;
+    const A = gate.airport; this.gate = gate; this.g.position.set(gate.x, A.elev, gate.z); this.g.rotation.y = -gate.hdg * DEG; this.active = true; this.g.visible = true; this.done = false; this.mode = mode; this.t = mode === 'arrive' ? 0 : 42; this.rate = 1; this.ready = false; this.pushed = false; this.f0 = undefined;
     const dx = gate.door[0] - gate.e, dn = gate.door[1] - gate.n, a = gate.face * DEG, f = dx * Math.cos(a) + dn * Math.sin(a), l = -dx * Math.sin(a) + dn * Math.cos(a), D = [-l, -f + .8]; const z1 = Math.max(D[1] + 4, -27); this.pF = mkPath([[-5.9, -13.32], [-7.6, -15.2], [-8.5, -20], [lerp(-8, D[0], .6), z1], D]); this.pR = mkPath([[-12.6, 12.88], [-16.5, 11.5], [-19.7, 7], [-19.9, -5], [-15, -17], [lerp(-10, D[0], .5), z1], D]); this.c = { paxOff: mode === 'arrive' ? 0 : PAX, paxOn: 0, bagsOff: mode === 'arrive' ? 0 : BAGS, bagsOn: 0, fuel: 0 };
   }
   stop() { this.active = false; this.g.visible = false; for (const k in this.jet.doors) this.jet.setDoor(k, false); }

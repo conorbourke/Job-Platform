@@ -1,6 +1,7 @@
 // AI aircraft: parked, pushing back, taxiing, departing, arriving, overflying. Kinematic, yields to the player.
 import * as THREE from 'three';
-import { buildTraffic, AIRLINES } from '../aircraft/model.js';
+import { buildTraffic } from '../aircraft/model.js';
+import { AIRLINES } from '../aircraft/livery.js';
 import { taxiOut, taxiIn, pathLine, runwayAt, TDZ, GS } from './nav.js';
 import { at } from './autopilot.js';
 import { vehicle, vehicleSet } from '../airport/vehicles.js';
@@ -31,8 +32,8 @@ export class Traffic {
   /** Is a runway busy for the player? returns a reason or null */
   busy(A, R) { for (const p of this.list) { if (p.A !== A || !p.R || p.R.runway !== R.runway) continue; if (p.st === 'ROLL' || p.st === 'LAND' || p.st === 'LINE') return p; if (p.st === 'APP' && p.d < 3800) return p; if (p.st === 'CLIMB' && p.y - A.elev < 120) return p; } return null; }
   _free(A, R, me, pl) { for (const p of this.list) if (p !== me && p.A === A && p.R && p.R.runway === R.runway && ['ROLL', 'LAND', 'LINE', 'APP'].includes(p.st) && (p.st !== 'APP' || p.d < 5200)) return false; if (pl.onRunway === R.runway) return false; if (pl.finalFor === R.runway && pl.finalD < 7500) return false; if (pl.clearedFor === R.runway) return false; return true; }
-  _near(A, line, s, len, me, pl) { // distance to the nearest aircraft ahead on a taxi path
-    let best = 1e9, who = null; const test = (x, z, o, rad) => { const c = at(line, s); if (Math.hypot(x - c.x, z - c.z) > len + 60) return; for (let d = 14; d < len; d += 9) { const q = at(line, Math.min(line.len, s + d)); if (Math.hypot(q.x - x, q.z - z) < rad) { if (d < best) { best = d; who = o; } break; } } }; for (const p of this.list) { if (p === me || p.air || p.A !== A || p.st === 'GONE') continue; if (p.st === 'PARK' && p.gate === me.gate) continue; test(p.x, p.z, p, p.st === 'PARK' ? 20 : 27); } test(pl.x, pl.z, pl, 29); return [best, who]; }
+  _near(A, line, s, len, me, pl, skipParked = false) { // distance to the nearest aircraft ahead on a taxi path
+    let best = 1e9, who = null; const test = (x, z, o, rad) => { const c = at(line, s); if (Math.hypot(x - c.x, z - c.z) > len + 60) return; for (let d = 14; d < len; d += 9) { const q = at(line, Math.min(line.len, s + d)); if (Math.hypot(q.x - x, q.z - z) < rad) { if (d < best) { best = d; who = o; } break; } } }; for (const p of this.list) { if (p === me || p.air || p.A !== A || p.st === 'GONE') continue; if (p.st === 'PARK' && (skipParked || p.gate === me.gate)) continue; test(p.x, p.z, p, p.st === 'PARK' ? 20 : 27); } test(pl.x, pl.z, pl, 29); return [best, who]; }
   update(dt, pl, cam) {
     this.t += dt; const near = (A) => Math.hypot(cam.x - A.x, cam.z + A.N);
     for (const k in this.A) { const A = this.A[k], d = near(A), N = this.next[k]; A.active = d < 14000; for (const m of A.gse || []) m.visible = d < 5200; if (!A.active) continue; const mov = this.list.filter((p) => p.A === A && p.st !== 'PARK'); N.dep -= dt; N.arr -= dt;
