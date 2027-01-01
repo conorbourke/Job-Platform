@@ -126,7 +126,7 @@ export class Sky {
     const mel = clamp(-se + 12 * DEG, 18 * DEG, 52 * DEG), maz = az + Math.PI * 0.86; this.moonDir.set(Math.cos(mel) * Math.sin(maz), Math.sin(mel), -Math.cos(mel) * Math.cos(maz));
     const U = atmoUniforms, mie = wx.mie, el = se / DEG;
     U.uSunD.value.set(this.sunDir.x, this.sunDir.y, this.sunDir.z, 0.92);
-    const night = (this.night = 1 - smooth(-7, 3, el)); U.uNight.value = night;
+    const night = (this.night = 1 - smooth(-5, 5, el)); U.uNight.value = night;
     const T = sunTransmittance(se, 200, mie); this.sunColor.setRGB(T[0], T[1], T[2]).multiplyScalar(SUN_E);
     const overc = wx.overcast, moon = smooth(-3, -8, el);
     if (moon > 0) { this.lightDir.copy(this.moonDir); this.lightColor.setRGB(0.55, 0.68, 1); this.lightI = 0.15 * moon * (1 - overc * 0.85); }
@@ -136,8 +136,8 @@ export class Sky {
     U.uNightSky.value.setRGB(0.0052, 0.0078, 0.0160).multiplyScalar(night);
     U.uHaze.value.set(3.2 / wx.vis, 1250, 2.7e-5, overc);
     U.uCld.value.set(wx.cover, wx.base, wx.top, wx.cover > 0.02 ? 0.72 * (1 - overc) : 0);
-    this.exposure = lerp(5.2, lerp(2.5, 1.78, smooth(0, 16, el)), smooth(-9, 2, el)) * (1 + overc * 0.35) * (1 + 0.10 * wx.dark);
-    for (const m of [this.mesh, this.envMesh]) { const u = m.material.uniforms; u.uSunCol.value.copy(this.sunColor).multiplyScalar(1 - overc); u.uMoonD.value.copy(this.moonDir); u.uCirrus.value = wx.cirrus * (1 - overc); u.uStar.value = night * (1 - overc * 0.95); u.uGround.value.setRGB(0.055, 0.065, 0.045).multiplyScalar(this.lightI * Math.max(0.1, this.lightDir.y) * 0.6 + 0.35 * day); u.uStarRot.value.setFromMatrix4(new THREE.Matrix4().makeRotationAxis(new THREE.Vector3(0, Math.sin(lat), -Math.cos(lat)), hours * 15 * DEG)); }
+    this.exposure = lerp(5.2, lerp(2.9, 1.78, smooth(0, 16, el)), smooth(-9, 0, el)) * (1 + overc * 0.35) * (1 + 0.10 * wx.dark);
+    for (const m of [this.mesh, this.envMesh]) { const u = m.material.uniforms; u.uSunCol.value.copy(this.sunColor).multiplyScalar(1 - overc); u.uMoonD.value.copy(this.moonDir); u.uCirrus.value = wx.cirrus * (1 - overc); u.uStar.value = night * (1 - overc * 0.95); u.uGround.value.setRGB(0.060, 0.063, 0.053).multiplyScalar(this.lightI * Math.max(0.1, this.lightDir.y) * 0.6 + 0.35 * day); u.uStarRot.value.setFromMatrix4(new THREE.Matrix4().makeRotationAxis(new THREE.Vector3(0, Math.sin(lat), -Math.cos(lat)), hours * 15 * DEG)); }
     const key = `${se.toFixed(3)}|${Math.round(alt / 150)}|${mie.toFixed(2)}`;
     if (key !== this.key) { this.key = key; const u = this.lutPass.mat.uniforms; u.uS.value.copy(this.sunDir); u.uAlt.value = Math.max(0, alt); u.uMie.value = mie; this.lutPass.render(this.r, this.lut); this.r.setRenderTarget(null); }
     const ek = `${(se * 40) | 0}|${Math.round(alt / 900)}|${(overc * 8) | 0}|${mie.toFixed(1)}|${(wx.dark * 5) | 0}`;

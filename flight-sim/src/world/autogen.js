@@ -1,6 +1,6 @@
 // Streams houses and trees around the camera, matched to the painted ground tiles.
 import * as THREE from 'three';
-import { classAt, heightAt, roadDist, riverDist, coastDist, TILE, L } from './geo.js';
+import { classAt, heightAt, roadDist, riverDist, coastDist, TILE, L, WORLD } from './geo.js';
 import { hash2 } from '../core/math.js';
 import { BuildingBatch, treeMesh } from './buildings.js';
 import { atmoUniforms } from './atmosphere.js';
@@ -15,7 +15,7 @@ export class Autogen {
     this.bk = layers.map((l) => { const b = [0, 1, 2, 3].map(() => ({ t: [], b: [] })); const k = (x, y) => (y >= C ? 2 : 0) + (x >= C ? 1 : 0); for (const t of l.trees) b[k(t[0], t[1])].t.push(t); for (const h of l.blds) b[k(h[0], h[1])].b.push(h); return b; });
   }
   make(ci, cj, kind) { // ci,cj: cell indices in x / N
-    const ox = ci * C, oN = cj * C, tx = Math.floor(ox / TILE) * TILE, tN = Math.floor(oN / TILE) * TILE, qd = (oN - tN >= C ? 2 : 0) + (ox - tx >= C ? 1 : 0); const seen = new Set();
+    const ox = ci * C, oN = cj * C; if (ox < WORLD.x0 || oN < WORLD.n0 || ox + C > WORLD.x1 || oN + C > WORLD.n1) return null; const tx = Math.floor(ox / TILE) * TILE, tN = Math.floor(oN / TILE) * TILE, qd = (oN - tN >= C ? 2 : 0) + (ox - tx >= C ? 1 : 0); const seen = new Set();
     for (let j = 0; j <= 6; j++) for (let i = 0; i <= 6; i++) seen.add(classAt(ox + i * C / 6, oN + j * C / 6));
     const cx = ox + C / 2, cz = -(oN + C / 2);
     if (kind === 'b') { const bb = new BuildingBatch(); for (const l of seen) for (const h of this.bk[l][qd].b) { const x = tx + h[0], N = tN + h[1]; if (classAt(x, N) !== l || roadDist(x, N) < h[3] * .6 + 3 || riverDist(x, N) < h[3] * .6 + 4 || coastDist(x, N) < 30 || excluded(x, -N)) continue; const y = heightAt(x, -N); if (y < 1.2) continue; bb.add(x, y - .8, -N, h[2], h[4] + .8, h[3], h[5], h[6], h[7], h[8], h[6] < 2 ? h[3] * .36 : h[6] === 3 ? h[3] * .09 : 0); } return bb.count ? bb.mesh(cx, cz, true, true) : null; }

@@ -46,7 +46,7 @@ void main(){
   float span=(uCld.z-uCld.y); float t=t0; float T=1.; vec3 C=vec3(0.); float wd=0.,ws=0.;
   float base=min(max((t1-t0)/float(STEPS),min(span/22.,90.)),span/16.); float lenReach=base*(pow(1.055,float(STEPS))-1.)/.055; float stp=base*max(1.,(t1-t0)/lenReach);
   bool fine=false; int em=0; float h; t+=stp*jit;
-  for(int i=0;i<STEPS+STEPS/2;i++){ if(t>t1||T<.015) break; vec3 p=ro+rd*t; float ds=stp*(fine?.25:1.); float hi=1.-smoothstep(9000.,34000.,t)*.75; float d=density(p,hi,h);
+  for(int i=0;i<STEPS+STEPS/2;i++){ if(t>t1||T<.015) break; vec3 p=ro+rd*t; float ds=stp*(fine?.25:1.); float hi=1.-smoothstep(9000.,34000.,t)*.75; float d=density(p,fine?hi:0.,h);
     if(!fine){ if(d>.001){ fine=true; em=0; t=max(t0,t-stp*.75); } else { t+=stp; stp*=1.055; } continue; }
     if(d>.001){ em=0; float od=0.,ls=42.,hh; vec3 lp=p; for(int k=0;k<LSTEPS;k++){ lp+=uLDir*ls; od+=density(lp,k<2?hi:0.,hh)*ls; ls*=1.85; } float tau=od*EXT;
       float ex=d*EXT; float a0=exp(-tau), a1=exp(-tau*.36), a2=exp(-tau*.11); float pw=1.-.55*exp(-(tau+ex*90.)*1.6);      // three orders of scattering, darker where light has had little to bounce off
