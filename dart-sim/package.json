@@ -1,0 +1,15 @@
+{
+  "name": "dart-sim",
+  "version": "1.0.0",
+  "private": true,
+  "description": "DART Simulator - a procedural Three.js train game on the Bray-Howth line. Open index.html to play.",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "three": "0.170.0"
+  }
+}
