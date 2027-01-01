@@ -193,9 +193,9 @@
     return document.createElementNS("http://www.w3.org/1999/xhtml", name);
   }
   function createCanvasElement() {
-    const canvas = createElementNS("canvas");
-    canvas.style.display = "block";
-    return canvas;
+    const canvas2 = createElementNS("canvas");
+    canvas2.style.display = "block";
+    return canvas2;
   }
   var _cache = {};
   var _setConsoleFunction = null;
@@ -3168,9 +3168,9 @@
       if (typeof HTMLCanvasElement === "undefined") {
         return image.src;
       }
-      let canvas;
+      let canvas2;
       if (image instanceof HTMLCanvasElement) {
-        canvas = image;
+        canvas2 = image;
       } else {
         if (_canvas === void 0) _canvas = createElementNS("canvas");
         _canvas.width = image.width;
@@ -3181,9 +3181,9 @@
         } else {
           context.drawImage(image, 0, 0, image.width, image.height);
         }
-        canvas = _canvas;
+        canvas2 = _canvas;
       }
-      return canvas.toDataURL(type);
+      return canvas2.toDataURL(type);
     }
     /**
      * Converts the given sRGB image data to linear color space.
@@ -3193,10 +3193,10 @@
      */
     static sRGBToLinear(image) {
       if (typeof HTMLImageElement !== "undefined" && image instanceof HTMLImageElement || typeof HTMLCanvasElement !== "undefined" && image instanceof HTMLCanvasElement || typeof ImageBitmap !== "undefined" && image instanceof ImageBitmap) {
-        const canvas = createElementNS("canvas");
-        canvas.width = image.width;
-        canvas.height = image.height;
-        const context = canvas.getContext("2d");
+        const canvas2 = createElementNS("canvas");
+        canvas2.width = image.width;
+        canvas2.height = image.height;
+        const context = canvas2.getContext("2d");
         context.drawImage(image, 0, 0, image.width, image.height);
         const imageData = context.getImageData(0, 0, image.width, image.height);
         const data = imageData.data;
@@ -3204,7 +3204,7 @@
           data[i] = SRGBToLinear(data[i] / 255) * 255;
         }
         context.putImageData(imageData, 0, 0);
-        return canvas;
+        return canvas2;
       } else if (image.data) {
         const data = image.data.slice(0);
         for (let i = 0; i < data.length; i++) {
@@ -13253,8 +13253,8 @@
      * @param {number} [type=UnsignedByteType] - The texture type.
      * @param {number} [anisotropy=Texture.DEFAULT_ANISOTROPY] - The anisotropy value.
      */
-    constructor(canvas, mapping, wrapS, wrapT, magFilter, minFilter, format, type, anisotropy) {
-      super(canvas, mapping, wrapS, wrapT, magFilter, minFilter, format, type, anisotropy);
+    constructor(canvas2, mapping, wrapS, wrapT, magFilter, minFilter, format, type, anisotropy) {
+      super(canvas2, mapping, wrapS, wrapT, magFilter, minFilter, format, type, anisotropy);
       this.isCanvasTexture = true;
       this.needsUpdate = true;
     }
@@ -24352,13 +24352,13 @@
           const width = Math.floor(scale * dimensions.width);
           const height = Math.floor(scale * dimensions.height);
           if (_canvas2 === void 0) _canvas2 = createCanvas(width, height);
-          const canvas = needsNewCanvas ? createCanvas(width, height) : _canvas2;
-          canvas.width = width;
-          canvas.height = height;
-          const context = canvas.getContext("2d");
+          const canvas2 = needsNewCanvas ? createCanvas(width, height) : _canvas2;
+          canvas2.width = width;
+          canvas2.height = height;
+          const context = canvas2.getContext("2d");
           context.drawImage(image, 0, 0, width, height);
           warn("WebGLRenderer: Texture has been resized from (" + dimensions.width + "x" + dimensions.height + ") to (" + width + "x" + height + ").");
-          return canvas;
+          return canvas2;
         } else {
           if ("data" in image) {
             warn("WebGLRenderer: Image in DataTexture is too big (" + dimensions.width + "x" + dimensions.height + ").");
@@ -25018,13 +25018,13 @@
           }
         } else if (texture.isHTMLTexture) {
           if (typeof _gl.texElementSubImage2D === "function") {
-            const canvas = _gl.canvas;
-            if (canvas.getAttribute("content") !== "drawable") canvas.setAttribute("content", "drawable");
+            const canvas2 = _gl.canvas;
+            if (canvas2.getAttribute("content") !== "drawable") canvas2.setAttribute("content", "drawable");
             if (!image.hasAttribute("drawable")) image.setAttribute("drawable", "");
-            if (image.parentNode !== canvas) {
-              canvas.appendChild(image);
+            if (image.parentNode !== canvas2) {
+              canvas2.appendChild(image);
               _htmlTextures.add(texture);
-              canvas.onpaint = (event) => {
+              canvas2.onpaint = (event) => {
                 const changed = event.changedElements;
                 for (const t of _htmlTextures) {
                   if (changed.includes(t.image)) {
@@ -25032,15 +25032,15 @@
                   }
                 }
               };
-              canvas.requestPaint();
+              canvas2.requestPaint();
               return;
             }
             let size;
             try {
-              size = canvas.getElementImageDefaultSize(image);
+              size = canvas2.getElementImageDefaultSize(image);
             } catch (e2) {
               if (e2.name !== "InvalidStateError") throw e2;
-              canvas.requestPaint();
+              canvas2.requestPaint();
               return;
             }
             const width = Math.ceil(size.width);
@@ -27432,7 +27432,7 @@ void main() {
      */
     constructor(parameters = {}) {
       const {
-        canvas = createCanvasElement(),
+        canvas: canvas2 = createCanvasElement(),
         context = null,
         depth = true,
         stencil = false,
@@ -27477,7 +27477,7 @@ void main() {
       const renderListStack = [];
       const renderStateStack = [];
       let output = null;
-      this.domElement = canvas;
+      this.domElement = canvas2;
       this.debug = {
         /**
          * Enables error checking and reporting when shader programs are being compiled.
@@ -27525,8 +27525,8 @@ void main() {
       let _currentScissorTest = null;
       const _currentClearColor = new Color(0);
       let _currentClearAlpha = 0;
-      let _width = canvas.width;
-      let _height = canvas.height;
+      let _width = canvas2.width;
+      let _height = canvas2.height;
       let _pixelRatio = 1;
       let _opaqueSort = null;
       let _transparentSort = null;
@@ -27547,7 +27547,7 @@ void main() {
       }
       let _gl = context;
       function getContext(contextName, contextAttributes) {
-        return canvas.getContext(contextName, contextAttributes);
+        return canvas2.getContext(contextName, contextAttributes);
       }
       let extensions, capabilities, state, info;
       let properties, textures, environments, attributes, geometries, objects;
@@ -27565,10 +27565,10 @@ void main() {
           powerPreference,
           failIfMajorPerformanceCaveat
         };
-        if ("setAttribute" in canvas) canvas.setAttribute("data-engine", `three.js r${REVISION}`);
-        canvas.addEventListener("webglcontextlost", onContextLost, false);
-        canvas.addEventListener("webglcontextrestored", onContextRestore, false);
-        canvas.addEventListener("webglcontextcreationerror", onContextCreationError, false);
+        if ("setAttribute" in canvas2) canvas2.setAttribute("data-engine", `three.js r${REVISION}`);
+        canvas2.addEventListener("webglcontextlost", onContextLost, false);
+        canvas2.addEventListener("webglcontextrestored", onContextRestore, false);
+        canvas2.addEventListener("webglcontextcreationerror", onContextCreationError, false);
         if (_gl === null) {
           const contextName = "webgl2";
           _gl = getContext(contextName, contextAttributes);
@@ -27582,9 +27582,9 @@ void main() {
         }
         initGLContext();
       } catch (e2) {
-        canvas.removeEventListener("webglcontextlost", onContextLost, false);
-        canvas.removeEventListener("webglcontextrestored", onContextRestore, false);
-        canvas.removeEventListener("webglcontextcreationerror", onContextCreationError, false);
+        canvas2.removeEventListener("webglcontextlost", onContextLost, false);
+        canvas2.removeEventListener("webglcontextrestored", onContextRestore, false);
+        canvas2.removeEventListener("webglcontextcreationerror", onContextCreationError, false);
         error("WebGLRenderer: " + e2.message);
         throw e2;
       }
@@ -27629,7 +27629,7 @@ void main() {
         _this.info = info;
       }
       if (_outputBufferType !== UnsignedByteType) {
-        output = new WebGLOutput(_outputBufferType, canvas.width, canvas.height, antialias, depth, stencil);
+        output = new WebGLOutput(_outputBufferType, canvas2.width, canvas2.height, antialias, depth, stencil);
       }
       const xr = new WebXRManager(_this, _gl);
       this.xr = xr;
@@ -27665,14 +27665,14 @@ void main() {
         }
         _width = width;
         _height = height;
-        canvas.width = Math.floor(width * _pixelRatio);
-        canvas.height = Math.floor(height * _pixelRatio);
+        canvas2.width = Math.floor(width * _pixelRatio);
+        canvas2.height = Math.floor(height * _pixelRatio);
         if (updateStyle === true) {
-          canvas.style.width = width + "px";
-          canvas.style.height = height + "px";
+          canvas2.style.width = width + "px";
+          canvas2.style.height = height + "px";
         }
         if (output !== null) {
-          output.setSize(canvas.width, canvas.height);
+          output.setSize(canvas2.width, canvas2.height);
         }
         this.setViewport(0, 0, width, height);
       };
@@ -27683,10 +27683,10 @@ void main() {
         _width = width;
         _height = height;
         _pixelRatio = pixelRatio;
-        canvas.width = Math.floor(width * pixelRatio);
-        canvas.height = Math.floor(height * pixelRatio);
+        canvas2.width = Math.floor(width * pixelRatio);
+        canvas2.height = Math.floor(height * pixelRatio);
         if (output !== null) {
-          output.setSize(canvas.width, canvas.height);
+          output.setSize(canvas2.width, canvas2.height);
         }
         this.setViewport(0, 0, width, height);
       };
@@ -27813,9 +27813,9 @@ void main() {
         _nodesHandler = nodesHandler;
       };
       this.dispose = function() {
-        canvas.removeEventListener("webglcontextlost", onContextLost, false);
-        canvas.removeEventListener("webglcontextrestored", onContextRestore, false);
-        canvas.removeEventListener("webglcontextcreationerror", onContextCreationError, false);
+        canvas2.removeEventListener("webglcontextlost", onContextLost, false);
+        canvas2.removeEventListener("webglcontextrestored", onContextRestore, false);
+        canvas2.removeEventListener("webglcontextcreationerror", onContextCreationError, false);
         if (output !== null) output.dispose();
         background.dispose();
         renderLists.dispose();
@@ -29596,12 +29596,12 @@ void main() {
     const ex = px - ax - dx * t, ey = py - ay - dy * t;
     return Math.sqrt(ex * ex + ey * ey);
   }
-  function catmull(pts, sub = 8, closed = false) {
+  function catmull(pts, sub2 = 8, closed = false) {
     const out = [], n = pts.length, g = (i) => closed ? pts[(i + n) % n] : pts[clamp2(i, 0, n - 1)];
     for (let i = 0; i < (closed ? n : n - 1); i++) {
       const a = g(i - 1), b = g(i), c = g(i + 1), d = g(i + 2);
-      for (let k = 0; k < sub; k++) {
-        const t = k / sub, t2 = t * t, t3 = t2 * t;
+      for (let k = 0; k < sub2; k++) {
+        const t = k / sub2, t2 = t * t, t3 = t2 * t;
         out.push([0, 1].map((m) => 0.5 * (2 * b[m] + (c[m] - a[m]) * t + (2 * a[m] - 5 * b[m] + 4 * c[m] - d[m]) * t2 + (3 * b[m] - a[m] - 3 * c[m] + d[m]) * t3)));
       }
     }
@@ -30267,7 +30267,7 @@ void main() {
         if (u > urban[q2]) urban[q2] = u;
       }
     }
-    const mk = (r, sub) => catmull(P2(r.pts), sub);
+    const mk = (r, sub2) => catmull(P2(r.pts), sub2);
     for (const r of RIVERS) {
       const l = mk(r, 8);
       riverLines.push({ ...r, line: l });
@@ -30589,8 +30589,8 @@ void main(){ vec3 d=normalize(vDir); vec3 c=atmoSky(d); float up=smoothstep(-.02
       U.uSunD.value.set(this.sunDir.x, this.sunDir.y, this.sunDir.z, 0.92);
       const night = this.night = 1 - smooth(-7, 3, el);
       U.uNight.value = night;
-      const T2 = sunTransmittance(se, 200, mie);
-      this.sunColor.setRGB(T2[0], T2[1], T2[2]).multiplyScalar(SUN_E);
+      const T3 = sunTransmittance(se, 200, mie);
+      this.sunColor.setRGB(T3[0], T3[1], T3[2]).multiplyScalar(SUN_E);
       const overc = wx.overcast, moon = smooth(-3, -8, el);
       if (moon > 0) {
         this.lightDir.copy(this.moonDir);
@@ -30602,16 +30602,16 @@ void main(){ vec3 d=normalize(vDir); vec3 c=atmoSky(d); float up=smoothstep(-.02
           this.lightDir.y = 0.015;
           this.lightDir.normalize();
         }
-        const mx = Math.max(T2[0], 1e-4);
-        this.lightColor.setRGB(1, T2[1] / mx, T2[2] / mx);
-        this.lightI = SUN_E * T2[0] * (1 - overc * 0.9) * smooth(-3.2, 0.6, el);
+        const mx = Math.max(T3[0], 1e-4);
+        this.lightColor.setRGB(1, T3[1] / mx, T3[2] / mx);
+        this.lightI = SUN_E * T3[0] * (1 - overc * 0.9) * smooth(-3.2, 0.6, el);
       }
       const day = smooth(-9, 12, el);
       U.uGrey.value.setRGB(0.5, 0.535, 0.585).multiplyScalar(lerp2(0.01, 1, day ** 2.2) * (1 - 0.35 * wx.dark));
       U.uNightSky.value.setRGB(42e-4, 62e-4, 0.0125).multiplyScalar(night);
       U.uHaze.value.set(3.2 / wx.vis, 1250, 27e-6, overc);
       U.uCld.value.set(wx.cover, wx.base, wx.top, wx.cover > 0.02 ? 0.72 * (1 - overc) : 0);
-      this.exposure = lerp2(5.2, lerp2(2.3, 1.5, smooth(0, 16, el)), smooth(-9, 2, el)) * (1 + overc * 0.35) * (1 + 0.25 * wx.dark);
+      this.exposure = lerp2(5.2, lerp2(2.5, 1.78, smooth(0, 16, el)), smooth(-9, 2, el)) * (1 + overc * 0.35) * (1 + 0.25 * wx.dark);
       for (const m of [this.mesh, this.envMesh]) {
         const u = m.material.uniforms;
         u.uSunCol.value.copy(this.sunColor).multiplyScalar(1 - overc);
@@ -31055,10 +31055,10 @@ void main(){ vec2 c=vUv*2.-1.; vec3 col=texture2D(tMap,vUv).rgb;
 
   // src/core/engine.js
   var Engine = class {
-    constructor(canvas, q2) {
+    constructor(canvas2, q2) {
       installAtmosphere();
       this.q = q2;
-      const r = this.r = new WebGLRenderer({ canvas, antialias: false, reversedDepthBuffer: true, powerPreference: "high-performance", stencil: false });
+      const r = this.r = new WebGLRenderer({ canvas: canvas2, antialias: false, reversedDepthBuffer: true, powerPreference: "high-performance", stencil: false });
       r.outputColorSpace = LinearSRGBColorSpace;
       r.toneMapping = NoToneMapping;
       r.shadowMap.enabled = true;
@@ -31162,6 +31162,10 @@ void main(){ vec2 c=vUv*2.-1.; vec3 col=texture2D(tMap,vUv).rgb;
       const useCl = wx.cover > 0.02;
       if (useCl) this.clouds.render(r, cam2, this.post.scene.depthTexture, s, wx, time, this.rev, this.flash);
       if (this.cockpitOn) {
+        this.ckSun.color.copy(s.lightColor);
+        this.ckSun.intensity = s.lightI * (this.ckShade ?? 1);
+        this.ckAmb.intensity = 0.75 * (1 - s.night) + 0.02;
+        this.ckScene.environmentIntensity = 1.15;
         const k = this.ckCam;
         k.fov = cam2.fov;
         k.updateProjectionMatrix();
@@ -31286,11 +31290,11 @@ void main(){ vec2 c=vUv*2.-1.; vec3 col=texture2D(tMap,vUv).rgb;
       this.g.globalCompositeOperation = "lighter";
     }
     wrap(x, y, rad, f, ctx = this.c) {
-      const T2 = TILE;
+      const T3 = TILE;
       for (let j2 = -1; j2 <= 1; j2++) for (let i = -1; i <= 1; i++) {
-        const X = x + i * T2, Y = y + j2 * T2;
-        if (X + rad < 0 || X - rad > T2 || Y + rad < 0 || Y - rad > T2) continue;
-        ctx.setTransform(this.k, 0, 0, this.k, i * T2 * this.k, j2 * T2 * this.k);
+        const X = x + i * T3, Y = y + j2 * T3;
+        if (X + rad < 0 || X - rad > T3 || Y + rad < 0 || Y - rad > T3) continue;
+        ctx.setTransform(this.k, 0, 0, this.k, i * T3 * this.k, j2 * T3 * this.k);
         f(ctx);
       }
       ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -31558,13 +31562,13 @@ void main(){ vec2 c=vUv*2.-1.; vec3 col=texture2D(tMap,vUv).rgb;
       const [k] = longest(u), a = u[k], b = u[(k + 1) % u.length], L0 = Math.hypot(b[0] - a[0], b[1] - a[1]), d = [(b[0] - a[0]) / L0, (b[1] - a[1]) / L0], nn = [-d[1], d[0]], c = centroid(u), sg = (c[0] - a[0]) * nn[0] + (c[1] - a[1]) * nn[1] > 0 ? 1 : -1, rot = Math.atan2(d[1], d[0]);
       const terr = seed === 103 ? 0.7 : 0.15;
       for (let s = 32; s < 420; s += 58) {
-        const o = [a[0] + nn[0] * sg * s, a[1] + nn[1] * sg * s], cl = clipLine(u, o, d);
-        if (!cl || cl[1] - cl[0] < 50) continue;
-        const A = [o[0] + d[0] * (cl[0] - 12), o[1] + d[1] * (cl[0] - 12)], B = [o[0] + d[0] * (cl[1] - 16), o[1] + d[1] * (cl[1] - 16)];
+        const o = [a[0] + nn[0] * sg * s, a[1] + nn[1] * sg * s], cl2 = clipLine(u, o, d);
+        if (!cl2 || cl2[1] - cl2[0] < 50) continue;
+        const A = [o[0] + d[0] * (cl2[0] - 12), o[1] + d[1] * (cl2[0] - 12)], B = [o[0] + d[0] * (cl2[1] - 16), o[1] + d[1] * (cl2[1] - 16)];
         p.line(A, B, 11, "rgba(158,154,146,1)");
         p.line(A, B, 6.4, "rgba(92,92,94,1)");
         const style = r() < terr, col = r.pick(BRICK), rf = r.pick(SLATE);
-        for (let t = cl[0] + 12; t < cl[1] - 18; t += style ? 7 : 17.5) for (const side of [-1, 1]) {
+        for (let t = cl2[0] + 12; t < cl2[1] - 18; t += style ? 7 : 17.5) for (const side of [-1, 1]) {
           if (r() < 0.05) continue;
           const off = side * 14.2, x = o[0] + d[0] * t + nn[0] * off, y = o[1] + d[1] * t + nn[1] * off;
           if (!style) {
@@ -31578,7 +31582,7 @@ void main(){ vec2 c=vUv*2.-1.; vec3 col=texture2D(tMap,vUv).rgb;
             if (r() < 0.75) p.add3(gx, gy, s2 * 2.1, r() < 0.2 ? 3 : r() < 0.5 ? 0 : 1);
           }
         }
-        for (let t = cl[0]; t < cl[1]; t += 30) p.lamp(o[0] + d[0] * t + nn[0] * 4, o[1] + d[1] * t + nn[1] * 4);
+        for (let t = cl2[0]; t < cl2[1]; t += 30) p.lamp(o[0] + d[0] * t + nn[0] * 4, o[1] + d[1] * t + nn[1] * 4);
       }
     });
     for (const [a, b] of edges) {
@@ -31770,7 +31774,7 @@ void main(){ vec2 c=vUv*2.-1.; vec3 col=texture2D(tMap,vUv).rgb;
       const x = c.getContext("2d", { willReadFrequently: true }), r = rng(40 + l);
       x.fillStyle = l === 0 ? "#4a4a4a" : l === 1 ? "#6a6a6a" : "#7c7c7c";
       x.fillRect(0, 0, S, S);
-      const wrap = (px, py, R, f) => {
+      const wrap2 = (px, py, R, f) => {
         for (let j2 = -1; j2 <= 1; j2++) for (let i = -1; i <= 1; i++) {
           const X = px + i * S, Y = py + j2 * S;
           if (X > -R && X < S + R && Y > -R && Y < S + R) f(X, Y);
@@ -31779,7 +31783,7 @@ void main(){ vec2 c=vUv*2.-1.; vec3 col=texture2D(tMap,vUv).rgb;
       if (l === 0) {
         for (let i = 0; i < 70; i++) {
           const px = r() * S, py = r() * S, R = r.range(20, 60), v = r() < 0.5 ? 0 : 255;
-          wrap(px, py, R, (X, Y) => {
+          wrap2(px, py, R, (X, Y) => {
             const g = x.createRadialGradient(X, Y, 0, X, Y, R);
             g.addColorStop(0, `rgba(${v},${v},${v},.20)`);
             g.addColorStop(1, `rgba(${v},${v},${v},0)`);
@@ -31790,7 +31794,7 @@ void main(){ vec2 c=vUv*2.-1.; vec3 col=texture2D(tMap,vUv).rgb;
         x.lineCap = "round";
         for (let i = 0; i < 15e3; i++) {
           const px = r() * S, py = r() * S, a = r() * 6.283, L3 = r.range(7, 19), v = 50 + i / 15e3 * 110 + r() * 75 | 0, bend = (r() - 0.5) * 1.4;
-          wrap(px, py, 20, (X, Y) => {
+          wrap2(px, py, 20, (X, Y) => {
             x.strokeStyle = `rgb(${v},${v},${v})`;
             x.lineWidth = r.range(0.8, 2);
             x.beginPath();
@@ -31803,7 +31807,7 @@ void main(){ vec2 c=vUv*2.-1.; vec3 col=texture2D(tMap,vUv).rgb;
         const n = l === 1 ? 9e3 : 26e3;
         for (let i = 0; i < n; i++) {
           const px = r() * S, py = r() * S, R = l === 1 ? r.range(0.8, 6) * (r() < 0.1 ? 1.8 : 1) : r.range(0.5, 2.3), v = l === 1 ? 60 + r() * 130 | 0 : 78 + r() * 105 | 0;
-          wrap(px, py, R + 2, (X, Y) => {
+          wrap2(px, py, R + 2, (X, Y) => {
             x.fillStyle = `rgba(0,0,0,.25)`;
             x.beginPath();
             x.ellipse(X + R * 0.3, Y + R * 0.35, R, R * 0.8, 0, 0, 7);
@@ -31882,7 +31886,7 @@ float detail(vec2 p,float l,float dist,out vec2 n){ float a=1.-smoothstep(14.,90
       { vec2 p=vec2(vW.x,-vW.z); vec2 nuv=p/${WARP_SCALE.toFixed(1)}; vec4 wn=textureLod(uNoise,nuv,0.); vec2 wp=p+(wn.rg-.5)*${WARP_AMP.toFixed(1)}; vec2 cuv=(wp-vec2(${BX}.,${BN}.))/${CELL}.; vec2 csz=vec2(${W}.,${H}.);
         vec4 ci=texelFetch(tCls,ivec2(clamp(floor(cuv),vec2(0.),csz-1.)),0); float layer=floor(ci.r*255.+.5);
         vec2 guv=p/${TILE}.; vec4 g=texture(tGround,vec3(guv,layer)); float dist=length(vAtmoRel); float fw=max(fwidth(p.x),fwidth(p.y));
-        vec3 alb=g.rgb; gGlow=g.a; gRough=.95; gWater=0.; gBump=vec3(0.);
+        vec3 alb=g.rgb; gGlow=g.a; if(layer>5.5&&layer<11.5) alb*=vec3(1.42,1.30,1.14); gRough=.95; gWater=0.; gBump=vec3(0.);
         float mac=texture2D(uNoise,p/5300.).r, mac2=texture2D(uNoise,p/890.).a; alb*=mix(.68,1.08,mac)*mix(.88,1.10,mac2); alb=mix(alb,alb*vec3(1.10,1.02,.86),smoothstep(.45,.8,texture2D(uNoise,p/9100.+.4).g)*.7);
         // close-up grass and grit
         float soil=smoothstep(-.005,.03,alb.r-alb.g); float dv0,dv1=1.; vec2 n0,n1=vec2(0.); dv0=detail(p,0.,dist,n0); if(soil>.01) dv1=detail(p,1.,dist,n1); alb*=mix(dv0,dv1,soil); gDN=mix(n0,n1,soil)*.75; alb=mix(alb,alb*vec3(1.25,1.06,.62),smoothstep(.95,1.5,dv0)*(1.-soil)*.35);
@@ -32869,7 +32873,56 @@ ${V_PARS}`).replace("#include <begin_vertex>", `${V_MAIN} vec3 transformed=bw;`)
       t.wrapT = RepeatWrapping;
       return t;
     };
-    return { map: tx(c, true), emissive: tx(e2, true), rough: tx(ro, false) };
+    let bump = null;
+    if (hi) {
+      const b = document.createElement("canvas");
+      b.width = W2;
+      b.height = H3;
+      const z = b.getContext("2d");
+      z.fillStyle = "#808080";
+      z.fillRect(0, 0, W2, H3);
+      for (let i = 0; i < 260; i++) {
+        const X = i * 977 % W2, Y = i * 389 % H3, R = 30 + i * 53 % 70, g2 = z.createRadialGradient(X, Y, 0, X, Y, R), v = i % 2 ? 255 : 0;
+        g2.addColorStop(0, `rgba(${v},${v},${v},.045)`);
+        g2.addColorStop(1, `rgba(${v},${v},${v},0)`);
+        z.fillStyle = g2;
+        z.fillRect(X - R, Y - R, R * 2, R * 2);
+      }
+      z.strokeStyle = "rgba(0,0,0,.8)";
+      z.lineWidth = 1.5;
+      const SX = [3.9, 5.3, 7.1, 8.5, 9.9, 11.5, 13.2, 14.8, 16.4, 18.1, 19.8, 21.4, 23.1, 24.7, 26.3, 27.8, 29.2, 30.9, 32.6, 34.4, 36.2];
+      for (const s of SX) {
+        z.beginPath();
+        z.moveTo(s * k, 0);
+        z.lineTo(s * k, H3);
+        z.stroke();
+      }
+      const VS2 = [0.06, 0.13, 0.2, 0.29, 0.36, 0.43, 0.5, 0.57, 0.64, 0.71, 0.8, 0.87, 0.94];
+      for (const v of VS2) {
+        z.beginPath();
+        z.moveTo(4 * k, v * H3);
+        z.lineTo(36 * k, v * H3);
+        z.stroke();
+      }
+      z.fillStyle = "rgba(255,255,255,.55)";
+      for (const s of SX) for (let y = 0; y < H3; y += 7) {
+        z.fillRect(s * k - 5, y, 2, 2);
+        z.fillRect(s * k + 4, y, 2, 2);
+      }
+      for (const v of VS2) for (let s = 4 * k; s < 36 * k; s += 8) {
+        z.fillRect(s, v * H3 - 4, 2, 2);
+        z.fillRect(s, v * H3 + 3, 2, 2);
+      }
+      for (const side of [-1, 1]) for (let s = 6.6; s < 30.6; s += 0.508) {
+        const a = P3(s - 0.03, 0.22, side), q22 = P3(s + 0.28, 0.66, side);
+        z.fillStyle = "rgba(0,0,0,.55)";
+        z.beginPath();
+        z.roundRect(a[0], Math.min(a[1], q22[1]), q22[0] - a[0], Math.abs(a[1] - q22[1]), 0.13 * k);
+        z.fill();
+      }
+      bump = tx(b, false);
+    }
+    return { map: tx(c, true), emissive: tx(e2, true), rough: tx(ro, false), bump };
   }
   function paintFin(code, hi) {
     const A = AIRLINES[code], S = hi ? 1024 : 512, c = document.createElement("canvas");
@@ -32898,25 +32951,25 @@ ${V_PARS}`).replace("#include <begin_vertex>", `${V_MAIN} vec3 transformed=bw;`)
     A333: { name: "Airbus A330-300", len: 63.7, span: 60.3, kx: 1.614, kr: 1.5, sp: 1.69, gear: 5.5, er: 1.62, tip: 1.6, dorsal: false },
     AT72: { name: "ATR 72-600", len: 27.2, span: 27, kx: 0.69, kr: 0.76, sp: 0.76, gear: 2.55, er: 0.5, tip: 0, prop: true }
   };
-  var wing = (T2) => (x0) => {
-    const x = Math.abs(x0) / T2.sp, q2 = T2.kx;
-    if (T2.prop) {
+  var wing = (T3) => (x0) => {
+    const x = Math.abs(x0) / T3.sp, q2 = T3.kx;
+    if (T3.prop) {
       const t = clamp2((x - 5.5) / 11.5, 0, 1);
-      return { le: (17.1 - CG) * q2 + t * 0.5, chord: lerp2(2.75, 1.55, t), y: 1.42 * T2.kr + 0.25, t: 0.16, tw: 0.03 };
+      return { le: (17.1 - CG) * q2 + t * 0.5, chord: lerp2(2.75, 1.55, t), y: 1.42 * T3.kr + 0.25, t: 0.16, tw: 0.03 };
     }
     const k = 5.6, s = x < k ? lerp2(13.7, 16, (x - 1.8) / 3.8) : lerp2(16, 22.2, (x - k) / 11.4), te = x < k ? lerp2(21.15, 21, (x - 1.8) / 3.8) : lerp2(21, 23.75, (x - k) / 11.4);
-    return { le: (s - CG) * q2, chord: (te - s) * q2, y: (-1.22 + (x - 1.8) * 0.105) * T2.kr, t: lerp2(0.145, 0.105, clamp2(x / 17, 0, 1)), tw: lerp2(0.03, -0.02, clamp2(x / 17, 0, 1)) };
+    return { le: (s - CG) * q2, chord: (te - s) * q2, y: (-1.22 + (x - 1.8) * 0.105) * T3.kr, t: lerp2(0.145, 0.105, clamp2(x / 17, 0, 1)), tw: lerp2(0.03, -0.02, clamp2(x / 17, 0, 1)) };
   };
-  var stab = (T2) => (x0) => {
-    const x = Math.abs(x0) / T2.sp, q2 = T2.kx, t = clamp2(x / 7.17, 0, 1);
-    if (T2.prop) return { le: (38.2 - CG) * q2 + t * 0.5, chord: lerp2(1.9, 1.1, t), y: 5.35, t: 0.1 };
-    return { le: (lerp2(33.3, 37.35, t) - CG) * q2, chord: lerp2(4.2, 1.35, t) * q2, y: (0.95 + x * 0.12) * T2.kr, t: 0.095 };
+  var stab = (T3) => (x0) => {
+    const x = Math.abs(x0) / T3.sp, q2 = T3.kx, t = clamp2(x / 7.17, 0, 1);
+    if (T3.prop) return { le: (38.2 - CG) * q2 + t * 0.5, chord: lerp2(1.9, 1.1, t), y: 5.35, t: 0.1 };
+    return { le: (lerp2(33.3, 37.35, t) - CG) * q2, chord: lerp2(4.2, 1.35, t) * q2, y: (0.95 + x * 0.12) * T3.kr, t: 0.095 };
   };
-  var fin = (T2) => (h) => {
-    const t = clamp2((h - 1.7) / 7.4, 0, 1), q2 = T2.kx, H3 = T2.prop ? 0.55 : T2.sp > 1.2 ? 1.32 : 1;
-    return { le: (lerp2(30.9, 37.15, t) - CG) * q2, chord: lerp2(6.75, 2.15, t) * q2, y: h * H3 + (T2.kr - 1) * 2, t: 0.1 };
+  var fin = (T3) => (h) => {
+    const t = clamp2((h - 1.7) / 7.4, 0, 1), q2 = T3.kx, H3 = T3.prop ? 0.55 : T3.sp > 1.2 ? 1.32 : 1;
+    return { le: (lerp2(30.9, 37.15, t) - CG) * q2, chord: lerp2(6.75, 2.15, t) * q2, y: h * H3 + (T3.kr - 1) * 2, t: 0.1 };
   };
-  function fuselage(T2, rings, segs) {
+  function fuselage(T3, rings, segs) {
     const g = new GB(), rows = [], ss = [];
     for (let i = 0; i <= rings; i++) {
       const t = i / rings;
@@ -32927,7 +32980,7 @@ ${V_PARS}`).replace("#include <begin_vertex>", `${V_MAIN} vec3 transformed=bw;`)
       const [w, cy, hh] = section(s);
       return Array.from({ length: segs + 1 }, (_, j2) => {
         const a = -Math.PI / 2 - j2 / segs * Math.PI * 2;
-        return [Math.cos(a) * w * T2.kr, (cy + Math.sin(a) * hh) * T2.kr, (s - CG) * T2.kx];
+        return [Math.cos(a) * w * T3.kr, (cy + Math.sin(a) * hh) * T3.kr, (s - CG) * T3.kx];
       });
     };
     ss.forEach((s) => rows.push(ring(s)));
@@ -32935,11 +32988,11 @@ ${V_PARS}`).replace("#include <begin_vertex>", `${V_MAIN} vec3 transformed=bw;`)
     g.fan(rows[rows.length - 1], true);
     return g.build();
   }
-  function finGeo(T2, hi) {
-    const g = new GB(), f = fin(T2), z0 = (29.8 - CG) * T2.kx, z1 = (39.8 - CG) * T2.kx, top = f(9.15).y;
-    const uv = (p) => [(p[2] + (T2._o?.[2] || 0) - z0) / (z1 - z0), (p[1] + (T2._o?.[1] || 0) - 1.4) / (top - 1.4)];
+  function finGeo(T3, hi) {
+    const g = new GB(), f = fin(T3), z0 = (29.8 - CG) * T3.kx, z1 = (39.8 - CG) * T3.kx, top = f(9.15).y;
+    const uv = (p) => [(p[2] + (T3._o?.[2] || 0) - z0) / (z1 - z0), (p[1] + (T3._o?.[1] || 0) - 1.4) / (top - 1.4)];
     wingPiece(g, f, 1.5, 9.12, 0, hi ? 0.7 : 1, { vertical: true, span: 8, chord: hi ? 10 : 6, uv, camber: 0 });
-    if (T2.dorsal) {
+    if (T3.dorsal) {
       const a = [];
       const th = 0.11;
       const pts = [[26.9, 1.95], [29.2, 2.25], [31.1, 2.95], [33, 4.15]];
@@ -32952,13 +33005,13 @@ ${V_PARS}`).replace("#include <begin_vertex>", `${V_MAIN} vec3 transformed=bw;`)
     }
     return g;
   }
-  function nacelle(g, T2, side, hi, col) {
-    const r = T2.er, x0 = side * (T2.prop ? 4.05 : 4.83 * (T2.sp > 1.2 ? 1.94 : 1.03)), W2 = wing(T2)(Math.abs(x0)), y0 = T2.prop ? W2.y - 0.35 : W2.y - (T2.sp > 1.2 ? 2.05 : 1.14) * (r > 1 ? 1 : 1) - (r - 1) * 0.1, z0 = W2.le - (T2.prop ? 2.4 : 2.95 * r), seg2 = hi ? 36 : 16;
+  function nacelle(g, T3, side, hi, col) {
+    const r = T3.er, x0 = side * (T3.prop ? 4.05 : 4.83 * (T3.sp > 1.2 ? 1.94 : 1.03)), W2 = wing(T3)(Math.abs(x0)), y0 = T3.prop ? W2.y - 0.35 : W2.y - (T3.sp > 1.2 ? 2.05 : 1.14) * (r > 1 ? 1 : 1) - (r - 1) * 0.1, z0 = W2.le - (T3.prop ? 2.4 : 2.95 * r), seg2 = hi ? 36 : 16;
     const ring = (z, rad, flat = 1) => Array.from({ length: seg2 }, (_, i) => {
       const a2 = i / seg2 * Math.PI * 2, s = Math.sin(a2);
-      return [x0 + Math.cos(a2) * rad, y0 + s * rad * (s < 0 && !T2.prop && r <= 1 ? flat : 1), z];
+      return [x0 + Math.cos(a2) * rad, y0 + s * rad * (s < 0 && !T3.prop && r <= 1 ? flat : 1), z];
     });
-    if (T2.prop) {
+    if (T3.prop) {
       g.color(...col);
       g.grid([ring(z0, 0.28), ring(z0 + 0.5, 0.48), ring(z0 + 1.6, 0.55), ring(z0 + 3.6, 0.5), ring(z0 + 5.2, 0.2)], true, false);
       return { x: x0, y: y0, z: z0 - 0.05, r: 1.95 };
@@ -33000,8 +33053,8 @@ ${V_PARS}`).replace("#include <begin_vertex>", `${V_MAIN} vec3 transformed=bw;`)
       g.fan(ring(p + s * 0.03, r * 0.18), s > 0);
     }
   };
-  function mainGear(g, T2, side, ox, oy, oz) {
-    const k = T2.gear / 3.35, r = 0.565 * k, x = side * 2.86 * T2.kr - ox, y = -T2.gear + r - oy, z = 1.1 * T2.kx - oz;
+  function mainGear(g, T3, side, ox, oy, oz) {
+    const k = T3.gear / 3.35, r = 0.565 * k, x = side * 2.86 * T3.kr - ox, y = -T3.gear + r - oy, z = 1.1 * T3.kx - oz;
     for (const d of [-0.43, 0.43]) wheel(g, x + d * k, y, z, r, 0.38 * k);
     g.color(0.78, 0.79, 0.81);
     g.cyl([x, y, z], [x, y + 1.5 * k, z], 0.085 * k, 0.11 * k, 10);
@@ -33013,8 +33066,8 @@ ${V_PARS}`).replace("#include <begin_vertex>", `${V_MAIN} vec3 transformed=bw;`)
     g.color(0.9, 0.91, 0.92);
     g.box(x + side * 0.2 * k, y + 1.1 * k, z, 0.04, 1 * k, 0.9 * k);
   }
-  function noseGear(g, T2, ox, oy, oz) {
-    const k = T2.gear / 3.35, r = 0.345 * k, y = -T2.gear + r - oy, z = (4 - CG) * T2.kx - oz;
+  function noseGear(g, T3, ox, oy, oz) {
+    const k = T3.gear / 3.35, r = 0.345 * k, y = -T3.gear + r - oy, z = (4 - CG) * T3.kx - oz;
     for (const d of [-0.2, 0.2]) wheel(g, d * k - ox, y, z, r, 0.2 * k);
     g.color(0.78, 0.79, 0.81);
     g.cyl([-ox, y, z], [-ox, y + 1.6 * k, z + 0.1], 0.065 * k, 0.085 * k, 10);
@@ -33023,12 +33076,12 @@ ${V_PARS}`).replace("#include <begin_vertex>", `${V_MAIN} vec3 transformed=bw;`)
     g.cyl([-ox, y + 0.7 * k, z], [-ox, y + 1.5 * k, z + 0.9 * k], 0.045 * k, 0.045 * k, 6);
   }
   var WG = [0.8, 0.815, 0.835];
-  function wings(g, T2, o) {
-    const st = wing(T2), hi = o.hi, col = WG;
+  function wings(g, T3, o) {
+    const st = wing(T3), hi = o.hi, col = WG;
     for (const s of [-1, 1]) {
       g.color(...col);
-      const S = T2.sp, tip = 17 * S;
-      if (T2.prop) {
+      const S = T3.sp, tip = 17 * S;
+      if (T3.prop) {
         wingPiece(g, st, 0, 17 * S, 0, 1, { side: s, span: 5, chord: 6 });
         continue;
       }
@@ -33040,7 +33093,7 @@ ${V_PARS}`).replace("#include <begin_vertex>", `${V_MAIN} vec3 transformed=bw;`)
         wingPiece(g, st, 15.7, 17, 0, 1, { side: s, span: 2, chord: 12 });
         wingPiece(g, st, 5.45, 5.95, 0.69, 1, { side: s, span: 1, chord: 6 });
       }
-      const W2 = st(tip), q2 = T2.kx, ht = T2.tip, rows = [];
+      const W2 = st(tip), q2 = T3.kx, ht = T3.tip, rows = [];
       const n = 7, tc = AIRLINES[o.code].tip;
       for (let i = 0; i <= n; i++) {
         const t = i / n, a = Math.min(1, t * 1.9) * 1.36, x = tip + (Math.sin(Math.min(a, 1.36)) * 0.55 + Math.max(0, t - 0.5) * 0.28) * S * 0.75, y = W2.y + (1 - Math.cos(Math.min(a, 1.36))) * 0.5 + Math.max(0, t - 0.3) / 0.7 * (ht - 0.4), c = lerp2(W2.chord, 0.62 * q2, t ** 0.8), le = W2.le + t * 1.65 * q2, th = 0.05 * (1 - t * 0.6);
@@ -33060,25 +33113,34 @@ ${V_PARS}`).replace("#include <begin_vertex>", `${V_MAIN} vec3 transformed=bw;`)
     return cache.get(k);
   };
   var sharedMat;
-  var metalMat = () => sharedMat || (sharedMat = new MeshStandardMaterial({ vertexColors: true, roughness: 0.38, metalness: 0.12, side: DoubleSide }));
+  var metalMat = () => sharedMat || (sharedMat = weather(new MeshStandardMaterial({ vertexColors: true, roughness: 0.36, metalness: 0.12, side: DoubleSide })));
+  function weather(m) {
+    m.onBeforeCompile = (s) => {
+      bindAtmo(s);
+      s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vAP; varying vec3 vAN;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvAP=position; vAN=normal;");
+      s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vAP; varying vec3 vAN;").replace("#include <color_fragment>", `#include <color_fragment>
+  { float up=step(.75,abs(vAN.y)); vec2 g=vec2(vAP.x/1.37,(vAP.z-abs(vAP.x)*.42)/.92); vec2 w=fwidth(g); vec2 f=abs(fract(g)-.5); vec2 l=smoothstep(.5-.006-w,vec2(.5),f); float k=max(l.x,l.y)*up*(1.-smoothstep(.1,.45,max(w.x,w.y))); diffuseColor.rgb*=1.-.38*k; float n=texture2D(uNoise,vAP.xz/vec2(1.9,7.)).a; diffuseColor.rgb*=mix(1.,.80+.28*n,.75*up); }`);
+    };
+    return m;
+  }
   function buildTraffic(type, code, reg) {
-    const T2 = TYPES[type], o = new Group();
-    const body = cached(`f${type}`, () => fuselage(T2, 34, 22));
+    const T3 = TYPES[type], o = new Group();
+    const body = cached(`f${type}`, () => fuselage(T3, 34, 22));
     const L3 = cached(`l${code}`, () => {
       const p = paintFuselage(code, false, reg || "EI-" + code);
       const m = new MeshStandardMaterial({ map: p.map, emissiveMap: p.emissive, emissive: 16777215, emissiveIntensity: 0, roughnessMap: p.rough, roughness: 1, metalness: 0.05 });
       return { body: m, fin: new MeshStandardMaterial({ map: paintFin(code, false), roughness: 0.32, side: DoubleSide }) };
     });
     const fs = new Mesh(body, L3.body);
-    const f = new Mesh(cached(`t${type}`, () => finGeo(T2, false).build()), L3.fin);
+    const f = new Mesh(cached(`t${type}`, () => finGeo(T3, false).build()), L3.fin);
     const rest = new Mesh(cached(`w${type}${code}`, () => {
       const g = new GB();
-      wings(g, T2, { hi: false, code });
+      wings(g, T3, { hi: false, code });
       g.color(0.86, 0.87, 0.88);
       for (const s of [-1, 1]) {
-        wingPiece(g, stab(T2), 0, 7.17 * T2.sp, 0, 1, { side: s, span: 3, chord: 5, camber: 0 });
-        const n = nacelle(g, T2, s, false, AIRLINES[code].eng);
-        if (T2.prop) {
+        wingPiece(g, stab(T3), 0, 7.17 * T3.sp, 0, 1, { side: s, span: 3, chord: 5, camber: 0 });
+        const n = nacelle(g, T3, s, false, AIRLINES[code].eng);
+        if (T3.prop) {
           g.color(0.15, 0.15, 0.16);
         } else {
           g.color(0.2, 0.2, 0.22);
@@ -33089,11 +33151,11 @@ ${V_PARS}`).replace("#include <begin_vertex>", `${V_MAIN} vec3 transformed=bw;`)
         }
       }
       g.color(0.93, 0.94, 0.95);
-      if (!T2.prop) {
+      if (!T3.prop) {
         const rows = [];
         for (let i = 0; i <= 8; i++) {
-          const t = i / 8, z = lerp2(-6.8, 4.6, t) * T2.kx, w = Math.sin(Math.PI * Math.min(1, Math.max(0, t))) ** 0.5;
-          rows.push([-1, -0.5, 0, 0.5, 1].map((u) => [u * 1.95 * T2.kr * (0.5 + 0.5 * w), (-1.35 - w * 0.85 * (1 - Math.abs(u) ** 3)) * T2.kr, z]));
+          const t = i / 8, z = lerp2(-6.8, 4.6, t) * T3.kx, w = Math.sin(Math.PI * Math.min(1, Math.max(0, t))) ** 0.5;
+          rows.push([-1, -0.5, 0, 0.5, 1].map((u) => [u * 1.95 * T3.kr * (0.5 + 0.5 * w), (-1.35 - w * 0.85 * (1 - Math.abs(u) ** 3)) * T3.kr, z]));
         }
         g.color(...AIRLINES[code].line ? [0.04, 0.18, 0.5] : [0.9, 0.91, 0.92]);
         g.grid(rows, false, true);
@@ -33102,13 +33164,13 @@ ${V_PARS}`).replace("#include <begin_vertex>", `${V_MAIN} vec3 transformed=bw;`)
     }), metalMat());
     const gear = new Mesh(cached(`g${type}`, () => {
       const g = new GB();
-      mainGear(g, T2, 1, 0, 0, 0);
-      mainGear(g, T2, -1, 0, 0, 0);
-      noseGear(g, T2, 0, 0, 0);
+      mainGear(g, T3, 1, 0, 0, 0);
+      mainGear(g, T3, -1, 0, 0, 0);
+      noseGear(g, T3, 0, 0, 0);
       return g.build();
     }), metalMat());
     o.add(fs, f, rest, gear);
-    if (T2.prop) {
+    if (T3.prop) {
       const pm = cached("prop", () => {
         const c = document.createElement("canvas");
         c.width = c.height = 128;
@@ -33124,7 +33186,7 @@ ${V_PARS}`).replace("#include <begin_vertex>", `${V_MAIN} vec3 transformed=bw;`)
       });
       for (const s of [-1, 1]) {
         const d = new Mesh(cached("propg", () => new PlaneGeometry(3.9, 3.9)), pm);
-        d.position.set(s * 4.05, wing(T2)(4).y - 0.35, wing(T2)(4).le - 2.45);
+        d.position.set(s * 4.05, wing(T3)(4).y - 0.35, wing(T3)(4).le - 2.45);
         o.add(d);
       }
     }
@@ -33134,21 +33196,21 @@ ${V_PARS}`).replace("#include <begin_vertex>", `${V_MAIN} vec3 transformed=bw;`)
         m.receiveShadow = true;
       }
     });
-    o.userData = { type, code, T: T2, gear, mat: L3.body, lights: lightSpots(T2) };
+    o.userData = { type, code, T: T3, gear, mat: L3.body, lights: lightSpots(T3) };
     return o;
   }
-  function lightSpots(T2) {
-    const W2 = wing(T2)(17 * T2.sp), x = 17.45 * T2.sp, y = W2.y + 0.2;
-    return { left: [-x, y, W2.le + 0.3], right: [x, y, W2.le + 0.3], tail: [0, 1.2 * T2.kr, (39.5 - CG) * T2.kx], top: [0, 2.15 * T2.kr, -2 * T2.kx], bot: [0, -2.2 * T2.kr, 0], land: [[-2.1 * T2.kr, -1.15 * T2.kr, (13.9 - CG) * T2.kx], [2.1 * T2.kr, -1.15 * T2.kr, (13.9 - CG) * T2.kx]], taxi: [0, -2.2 * T2.kr, (3.9 - CG) * T2.kx] };
+  function lightSpots(T3) {
+    const W2 = wing(T3)(17 * T3.sp), x = 17.45 * T3.sp, y = W2.y + 0.2;
+    return { left: [-x, y, W2.le + 0.3], right: [x, y, W2.le + 0.3], tail: [0, 1.2 * T3.kr, (39.5 - CG) * T3.kx], top: [0, 2.15 * T3.kr, -2 * T3.kx], bot: [0, -2.2 * T3.kr, 0], land: [[-2.1 * T3.kr, -1.15 * T3.kr, (13.9 - CG) * T3.kx], [2.1 * T3.kr, -1.15 * T3.kr, (13.9 - CG) * T3.kx]], taxi: [0, -2.2 * T3.kr, (3.9 - CG) * T3.kx] };
   }
   var PlayerJet = class {
     constructor() {
-      const T2 = this.T = TYPES.B738, code = "RYR", g0 = this.group = new Group();
+      const T3 = this.T = TYPES.B738, code = "RYR", g0 = this.group = new Group();
       this.body = new Group();
       g0.add(this.body);
       const B = this.body;
       const p = paintFuselage(code, true, "EI-EMK");
-      this.fusMat = new MeshPhysicalMaterial({ map: p.map, emissiveMap: p.emissive, emissive: 16777215, emissiveIntensity: 0, roughnessMap: p.rough, roughness: 1, metalness: 0.04, clearcoat: 0.8, clearcoatRoughness: 0.12 });
+      this.fusMat = new MeshPhysicalMaterial({ bumpMap: p.bump, bumpScale: 0.7, map: p.map, emissiveMap: p.emissive, emissive: 16777215, emissiveIntensity: 0, roughnessMap: p.rough, roughness: 1, metalness: 0.04, clearcoat: 0.8, clearcoatRoughness: 0.12 });
       const finMat = new MeshPhysicalMaterial({ map: paintFin(code, true), roughness: 0.3, clearcoat: 0.7, clearcoatRoughness: 0.15, side: DoubleSide });
       const M3 = metalMat();
       const add = (geo, mat3, parent = B) => {
@@ -33157,10 +33219,10 @@ ${V_PARS}`).replace("#include <begin_vertex>", `${V_MAIN} vec3 transformed=bw;`)
         parent.add(m);
         return m;
       };
-      add(fuselage(T2, 96, 56), this.fusMat);
-      add(finGeo(T2, true).build(), finMat);
+      add(fuselage(T3, 96, 56), this.fusMat);
+      add(finGeo(T3, true).build(), finMat);
       const g = new GB();
-      wings(g, T2, { hi: true, code });
+      wings(g, T3, { hi: true, code });
       const nac = [];
       {
         const rows = [];
@@ -33176,22 +33238,35 @@ ${V_PARS}`).replace("#include <begin_vertex>", `${V_MAIN} vec3 transformed=bw;`)
       }
       for (const s of [-1, 1]) {
         g.color(0.86, 0.87, 0.89);
-        wingPiece(g, stab(T2), 0, 7.17, 0, 0.7, { side: s, span: 4, chord: 10, camber: 0 });
-        nac.push(nacelle(g, T2, s, true, AIRLINES[code].eng));
+        wingPiece(g, stab(T3), 0, 7.17, 0, 0.7, { side: s, span: 4, chord: 10, camber: 0 });
+        nac.push(nacelle(g, T3, s, true, AIRLINES[code].eng));
         g.color(0.78, 0.8, 0.82);
         for (const x of [3.9, 7.6, 10.3]) {
-          const W2 = wing(T2)(x), z = W2.le + W2.chord * 0.58, rows = [];
+          const W2 = wing(T3)(x), fl = W2.chord * 0.62, z = W2.le + W2.chord * 0.5, rows = [];
           for (let i = 0; i <= 7; i++) {
             const t = i / 7, r = 0.17 * Math.sin(Math.PI * Math.min(1, t * 1.05 + 0.02)) ** 0.6;
-            rows.push(Array.from({ length: 8 }, (_, j2) => [s * x + Math.cos(j2 * 0.785) * r * 0.7, W2.y - 0.3 - W2.chord * 0.012 + Math.sin(j2 * 0.785) * r - t * 0.06, z + t * 2.5]));
+            rows.push(Array.from({ length: 8 }, (_, j2) => [s * x + Math.cos(j2 * 0.785) * r * 0.7, W2.y - W2.t * W2.chord * 0.3 + 0.02 + Math.sin(j2 * 0.785) * r * 1.15 - t * 0.05, z + t * fl]));
           }
           g.grid(rows, true, false);
         }
       }
       g.color(0.9, 0.9, 0.92);
-      g.box(0, 2.25, -6, 0.05, 0.42, 0.5, -0.35);
-      g.box(0, 2.25, 4, 0.05, 0.42, 0.5, -0.35);
-      g.box(0, -2.2, -8, 0.04, 0.35, 0.4, 0.35);
+      for (const [y, z, h2] of [[1.99, -6, 0.34], [1.99, 3.5, 0.34], [-1.97, -8.5, -0.28]]) {
+        const q2 = (yy, z0, z1, w2) => [[-w2, yy, z0], [-w2, yy, z1], [w2, yy, z1], [w2, yy, z0]];
+        g.grid([q2(y, z, z + 0.46, 0.03), q2(y + h2, z + 0.26, z + 0.46, 0.012)], true, h2 < 0);
+        g.fan(q2(y + h2, z + 0.26, z + 0.46, 0.012), h2 > 0);
+      }
+      {
+        const rows = [];
+        for (let i = 0; i <= 6; i++) {
+          const t = i / 6;
+          rows.push(Array.from({ length: 7 }, (_, j2) => {
+            const a = j2 / 6 * Math.PI, k = Math.sin(Math.PI * t) ** 0.5;
+            return [Math.cos(a) * 0.42 * k, 1.97 + Math.sin(a) * 0.22 * k, 5.6 + t * 1.9];
+          }));
+        }
+        g.grid(rows, false, true);
+      }
       g.color(0.12, 0.12, 0.13);
       g.cyl([0, 1.16, 20.7], [0, 1.15, 21.02], 0.16, 0.15, 12);
       for (const s of [-1, 1]) {
@@ -33212,7 +33287,7 @@ ${V_PARS}`).replace("#include <begin_vertex>", `${V_MAIN} vec3 transformed=bw;`)
         B.add(piv);
         this.surf[name] = { o: piv, axis: pb.clone().sub(pa).normalize().multiplyScalar(opt.vertical ? 1 : side), base: pa.clone() };
       };
-      const wc = WG, w = wing(T2), h = stab(T2);
+      const wc = WG, w = wing(T3), h = stab(T3);
       for (const [n, s] of [["L", -1], ["R", 1]]) {
         mk("flapI" + n, w, 2, 5.42, 0.7, 1, s, wc);
         mk("flapO" + n, w, 5.97, 11.7, 0.72, 1, s, wc, { span: 6 });
@@ -33242,7 +33317,7 @@ ${V_PARS}`).replace("#include <begin_vertex>", `${V_MAIN} vec3 transformed=bw;`)
         this.surf["slat" + n] = { o: sl, axis: new Vector3(1, 0, 0), base: new Vector3() };
       }
       {
-        const z0 = 29.8 - CG, z1 = 39.8 - CG, f = fin(T2), a = f(2.6), org = [0, a.y, a.le + a.chord * 0.7], top = f(9.15).y;
+        const z0 = 29.8 - CG, z1 = 39.8 - CG, f = fin(T3), a = f(2.6), org = [0, a.y, a.le + a.chord * 0.7], top = f(9.15).y;
         mk("rudder", f, 2.6, 9.05, 0.7, 1, 1, [1, 1, 1], { vertical: true, mat: finMat, camber: 0, uv: (p2) => [(p2[2] + org[2] - z0) / (z1 - z0), (p2[1] + org[1] - 1.4) / (top - 1.4)] });
       }
       this.fans = nac.map((n) => {
@@ -33300,14 +33375,14 @@ ${V_PARS}`).replace("#include <begin_vertex>", `${V_MAIN} vec3 transformed=bw;`)
       for (const [o, s] of [[this.gearL, -1], [this.gearR, 1]]) {
         o.position.set(s * 2.86, -1.35, 1.1);
         const q2 = new GB();
-        mainGear(q2, T2, s, s * 2.86, -1.35, 1.1);
+        mainGear(q2, T3, s, s * 2.86, -1.35, 1.1);
         add(q2.build(), M3, o);
         B.add(o);
       }
       this.gearN.position.set(0, -1.35, 4 - CG);
       {
         const q2 = new GB();
-        noseGear(q2, T2, 0, -1.35, 4 - CG);
+        noseGear(q2, T3, 0, -1.35, 4 - CG);
         this.steer = new Group();
         add(q2.build(), M3, this.steer);
         this.gearN.add(this.steer);
@@ -33365,7 +33440,7 @@ ${V_PARS}`).replace("#include <begin_vertex>", `${V_MAIN} vec3 transformed=bw;`)
       dr("R2", 31, 1, -0.5, 1.15, 0.76);
       dr("CF", 9, 1, -1.6, -0.72, 1.3, true);
       dr("CA", 25.2, 1, -1.55, -0.68, 1.3, true);
-      this.lights = lightSpots(T2);
+      this.lights = lightSpots(T3);
       this.a = { flap: 0, slat: 0, spoil: 0, ail: 0, elev: 0, rud: 0, gear: 1, fan: 0, flex: 0 };
       this.spin = [0, 0];
     }
@@ -33760,7 +33835,7 @@ void main(){ vec4 w=modelMatrix*vec4(position,1.); vec3 rel=cameraPosition-w.xyz
       { float n1=texture2D(uNoise,vP/61.).r, n2=texture2D(uNoise,vP/9.7).a, n3=texture2D(uNoise,vP/1.9).b, n4=texture2D(uNoise,vP/2.7).a; float dist=length(vAtmoRel); float nr=1.-smoothstep(30.,220.,dist); vec3 c; pR=.86; float t=floor(vT.x+.5);
         if(t<.5){ c=vec3(.088,.088,.092)*mix(.84,1.16,n1); float a=vT.y*22.5, b=min(vT.z,vT.w-vT.z); float rub=exp(-pow((abs(a)-4.6)/3.1,2.))*smoothstep(150.,330.,b)*(1.-smoothstep(520.,980.,b)); rub+=.35*exp(-pow(a/8.,2.))*smoothstep(150.,800.,b); float str=texture2D(uNoise,vec2(a/5.,vT.z/420.)).a; c=mix(c,vec3(.022),clamp(rub*(.35+.9*str),0.,.86)); c*=1.+.10*(step(.5,fract(vT.z/1.1))-.5)*nr*.6; float seam=1.-smoothstep(.0,.12,abs(fract(a/7.5)-.5)*7.5*-1.+3.75); c*=1.-.12*seam; }
         else if(t<1.5){ c=vec3(.115,.115,.116)*mix(.80,1.14,n1); c=mix(c,c*.72,exp(-pow(vT.y*2.2,2.))*.35); float sh=smoothstep(.80,.84,abs(vT.y)); c=mix(c,vec3(.088,.086,.08),sh*.7); }
-        else if(t<2.5){ vec2 g=vP/7.5; vec2 f=abs(fract(g)-.5); vec2 aa=fwidth(g); vec2 jj=smoothstep(vec2(.492)-aa*1.2,vec2(.498),f); float j=max(jj.x,jj.y)*(1.-smoothstep(.1,.5,max(aa.x,aa.y))); float sl=fract(sin(dot(floor(g),vec2(12.98,78.2)))*43758.5); c=vec3(.335,.325,.305)*mix(.78,1.08,n1)*mix(.92,1.06,sl); c=mix(c,vec3(.15),j*mix(.28,.62,nr)); float oil=smoothstep(.45,.95,n2)*smoothstep(.45,.8,n1); c=mix(c,vec3(.13,.125,.12),oil*.38); }
+        else if(t<2.5){ vec2 g=vP/7.5; vec2 f=abs(fract(g)-.5); vec2 aa=fwidth(g); vec2 jj=smoothstep(vec2(.492)-aa*1.2,vec2(.498),f); float j=max(jj.x,jj.y)*(1.-smoothstep(.1,.5,max(aa.x,aa.y))); float sl=fract(sin(dot(floor(g),vec2(12.98,78.2)))*43758.5); c=vec3(.335,.325,.305)*mix(.78,1.08,n1)*mix(.92,1.06,sl); c=mix(c,vec3(.15),j*mix(.28,.62,nr)); float oil=smoothstep(.55,1.,n2)*smoothstep(.5,.85,n1); c=mix(c,c*.72,oil*.6); }
         else if(t<3.5) { c=vec3(.085,.086,.09)*mix(.85,1.15,n1); }
         else { c=vec3(.19,.185,.175)*mix(.85,1.15,n1); }
         { float a0=1.-smoothstep(10.,60.,dist), a1=1.-smoothstep(60.,420.,dist); vec3 s0=detS(vP,2.,1.15), s1=detS(mat2(.6,.8,-.8,.6)*vP,2.,6.7); c*=mix(1.,s0.x,a0*.75)*mix(1.,s1.x,a1*.35); pN=(s0.yz*.55*a0+s1.yz*.18*a1)*(1.-uWet*.7); } float pud=smoothstep(.50,.72,n1*.65+n2*.35); float w=uWet; c*=1.-.42*w; pR=mix(pR,mix(.38,.07,pud),w); diffuseColor.rgb=c; vec2 luv=(vP-vec2(${p[0].toFixed(1)},${p[2].toFixed(1)}))/vec2(${(p[1] - p[0]).toFixed(1)},${(p[3] - p[2]).toFixed(1)}); vec3 lm=texture2D(tLM,luv).rgb; pE=c*lm*uNight*1.15; }`
@@ -34147,7 +34222,7 @@ void main(){ vec4 w=modelMatrix*vec4(position,1.); vec3 rel=cameraPosition-w.xyz
         st.grid([ring(28.5, 8.5), ring(28.5, 9.6), ring(8, 12), ring(0.1, 12.6)], true);
         A.colliders.push({ e: 1130, n: 205, w: 27, d: 27, rot: 0, h: 12 });
       }
-      const T2 = [1868, -8];
+      const T22 = [1868, -8];
       {
         const W2 = 150, D = 128, seg2 = 22;
         const roof = (x, z) => 21 + 13 * Math.sin(Math.PI * (z / D + 0.5)) ** 0.8 * (0.9 + 0.1 * Math.cos(x / W2 * 3)) + 2.5 * Math.cos(x / W2 * Math.PI * 3);
@@ -34156,26 +34231,26 @@ void main(){ vec4 w=modelMatrix*vec4(position,1.); vec3 rel=cameraPosition-w.xyz
           const z = (i / seg2 - 0.5) * (D + 18);
           rows.push(Array.from({ length: 21 }, (_, j2) => {
             const x = (j2 / 20 - 0.5) * (W2 + 16);
-            return [T2[0] + x, roof(x, clamp2(z, -D / 2 + 1, D / 2 - 1)), -T2[1] + z];
+            return [T22[0] + x, roof(x, clamp2(z, -D / 2 + 1, D / 2 - 1)), -T22[1] + z];
           }));
         }
         st.color(0.8, 0.82, 0.84);
         st.grid(rows);
-        box(T2[0], T2[1], W2, D, 21, 5, [210, 214, 218], LR);
+        box(T22[0], T22[1], W2, D, 21, 5, [210, 214, 218], LR);
         for (const s of [-1, 1]) {
           const g2 = [];
           for (let j2 = 0; j2 <= 20; j2++) {
             const x = (j2 / 20 - 0.5) * W2;
-            g2.push([[T2[0] + x, 20, -T2[1] + s * D / 2], [T2[0] + x, roof(x, s * (D / 2 - 1)), -T2[1] + s * D / 2]]);
+            g2.push([[T22[0] + x, 20, -T22[1] + s * D / 2], [T22[0] + x, roof(x, s * (D / 2 - 1)), -T22[1] + s * D / 2]]);
           }
         }
         for (let j2 = 0; j2 <= 10; j2++) {
           st.color(0.9, 0.9, 0.9);
           const x = (j2 / 10 - 0.5) * W2;
-          for (const s of [-1, 1]) st.cyl([T2[0] + x, 18, -T2[1] + s * (D / 2 + 0.5)], [T2[0] + x, 23.5, -T2[1] + s * (D / 2 + 5)], 0.25, 0.18, 6, false);
+          for (const s of [-1, 1]) st.cyl([T22[0] + x, 18, -T22[1] + s * (D / 2 + 0.5)], [T22[0] + x, 23.5, -T22[1] + s * (D / 2 + 5)], 0.25, 0.18, 6, false);
         }
-        sign2("Terminal 2", T2[0], T2[1] - D / 2 - 0.6, 17, 5, 0, -1, { bg: "#123a6b", fg: "#fff", h: 90 }, { glow: 1 });
-        sign2("Terminal 2", T2[0] + W2 / 2 + 0.6, T2[1], 17, 5, 1, 0, { bg: "#123a6b", fg: "#fff", h: 90 }, { glow: 1 });
+        sign2("Terminal 2", T22[0], T22[1] - D / 2 - 0.6, 17, 5, 0, -1, { bg: "#123a6b", fg: "#fff", h: 90 }, { glow: 1 });
+        sign2("Terminal 2", T22[0] + W2 / 2 + 0.6, T22[1], 17, 5, 1, 0, { bg: "#123a6b", fg: "#fff", h: 90 }, { glow: 1 });
       }
       box(1600, 20, 400, 26, 13.5, 5, PANEL, [196, 200, 204]);
       box(1600, 20, 380, 10, 2.4, 3, [200, 204, 208], [150, 154, 158], { y: 13.5, ghost: true });
@@ -34396,6 +34471,1410 @@ void main(){ vec4 w=modelMatrix*vec4(position,1.); vec3 rel=cameraPosition-w.xyz
     for (const s of [-1, 1]) st.cyl([w[0] + s * 0.9, 0.55, -w[1]], [w[0] + s * 1.3, 0.55, -w[1]], 0.55, 0.55, 12);
   }
 
+  // src/aircraft/instruments.js
+  var MAG = "#ff4fff";
+  var GRN = "#35f03a";
+  var CYN = "#38e6ff";
+  var WHT = "#f4f6f8";
+  var AMB = "#ffb02e";
+  var GRY = "#4c545e";
+  var BLK = "#05070a";
+  var F = (s, w = 600) => `${w} ${s}px "Arial Narrow",Arial,Helvetica,sans-serif`;
+  var pad = (v, n) => String(Math.max(0, Math.round(v))).padStart(n, "0");
+  var cl = (v, a, b) => Math.min(b, Math.max(a, v));
+  var wrap = (a) => ((a + 540) % 360 + 360) % 360 - 180;
+  var txt = (x, s, X, Y, c, size, al = "center", w = 600) => {
+    x.font = F(size, w);
+    x.textAlign = al;
+    x.textBaseline = "middle";
+    x.fillStyle = c;
+    x.fillText(s, X, Y);
+  };
+  function drawPFD(x, d, S = 512) {
+    x.save();
+    x.scale(S / 512, S / 512);
+    x.fillStyle = BLK;
+    x.fillRect(0, 0, 512, 512);
+    const cx = 236, cy = 218, k = 5.1, r = Math.PI / 180;
+    x.save();
+    x.beginPath();
+    x.roundRect(116, 84, 240, 268, 22);
+    x.clip();
+    x.translate(cx, cy);
+    x.rotate(-d.roll * r);
+    x.translate(0, cl(d.pitch, -40, 40) * k);
+    let g = x.createLinearGradient(0, -260, 0, 0);
+    g.addColorStop(0, "#0b4fa6");
+    g.addColorStop(1, "#3f9bea");
+    x.fillStyle = g;
+    x.fillRect(-400, -700, 800, 700);
+    g = x.createLinearGradient(0, 0, 0, 260);
+    g.addColorStop(0, "#9a6428");
+    g.addColorStop(1, "#5c3812");
+    x.fillStyle = g;
+    x.fillRect(-400, 0, 800, 700);
+    x.fillStyle = WHT;
+    x.fillRect(-400, -1.2, 800, 2.4);
+    for (let p = -30; p <= 30; p += 2.5) {
+      if (!p || Math.abs(p - d.pitch) > 17) continue;
+      const w = p % 10 === 0 ? 46 : p % 5 === 0 ? 26 : 12;
+      x.fillRect(-w, -p * k - 1, w * 2, 2);
+      if (p % 10 === 0) {
+        txt(x, Math.abs(p), -w - 15, -p * k, WHT, 17);
+        txt(x, Math.abs(p), w + 15, -p * k, WHT, 17);
+      }
+    }
+    x.restore();
+    x.save();
+    x.translate(cx, cy);
+    x.strokeStyle = WHT;
+    x.lineWidth = 2;
+    for (const a of [-60, -45, -30, -20, -10, 10, 20, 30, 45, 60]) {
+      const q2 = (a - 90) * r, l = Math.abs(a) % 30 === 0 ? 15 : 9;
+      x.beginPath();
+      x.moveTo(Math.cos(q2) * 118, Math.sin(q2) * 118);
+      x.lineTo(Math.cos(q2) * (118 + l), Math.sin(q2) * (118 + l));
+      x.stroke();
+    }
+    x.fillStyle = WHT;
+    x.beginPath();
+    x.moveTo(0, -118);
+    x.lineTo(-8, -131);
+    x.lineTo(8, -131);
+    x.fill();
+    x.rotate(-d.roll * r);
+    x.fillStyle = Math.abs(d.roll) > 35 ? AMB : WHT;
+    x.beginPath();
+    x.moveTo(0, -116);
+    x.lineTo(-9, -102);
+    x.lineTo(9, -102);
+    x.fill();
+    x.fillRect(-10 + cl(d.slip || 0, -14, 14), -99, 20, 4);
+    x.restore();
+    if (d.fd) {
+      x.fillStyle = MAG;
+      x.fillRect(cx - 66, cy - cl(d.fd.p - d.pitch, -14, 14) * k - 2, 132, 4);
+      x.fillRect(cx + cl(wrap(d.fd.r - d.roll) * 1.5, -62, 62) - 2, cy - 66, 4, 132);
+    }
+    x.fillStyle = BLK;
+    x.strokeStyle = WHT;
+    x.lineWidth = 2;
+    for (const s of [-1, 1]) {
+      x.beginPath();
+      x.moveTo(cx + s * 88, cy - 4);
+      x.lineTo(cx + s * 36, cy - 4);
+      x.lineTo(cx + s * 36, cy + 15);
+      x.lineTo(cx + s * 44, cy + 15);
+      x.lineTo(cx + s * 44, cy + 4);
+      x.lineTo(cx + s * 88, cy + 4);
+      x.closePath();
+      x.fill();
+      x.stroke();
+    }
+    x.fillRect(cx - 4, cy - 4, 8, 8);
+    x.strokeRect(cx - 4, cy - 4, 8, 8);
+    if (d.ra < 2500 && !d.ground) txt(x, d.ra < 100 ? Math.round(d.ra) : Math.round(d.ra / 10) * 10, cx, 332, d.ra < 200 ? AMB : WHT, 26);
+    if (d.ils) {
+      const di = (X, Y) => {
+        x.beginPath();
+        x.moveTo(X, Y - 8);
+        x.lineTo(X + 8, Y);
+        x.lineTo(X, Y + 8);
+        x.lineTo(X - 8, Y);
+        x.closePath();
+      };
+      x.fillStyle = "#10151b";
+      x.fillRect(150, 356, 172, 17);
+      x.fillRect(360, 128, 16, 180);
+      x.strokeStyle = WHT;
+      x.lineWidth = 1.6;
+      for (const q2 of [-2, -1, 1, 2]) {
+        x.beginPath();
+        x.arc(cx + q2 * 36, 364, 3.4, 0, 7);
+        x.stroke();
+        x.beginPath();
+        x.arc(368, cy + q2 * 38, 3.4, 0, 7);
+        x.stroke();
+      }
+      x.fillStyle = WHT;
+      x.fillRect(cx - 1, 356, 2, 17);
+      x.fillRect(360, cy - 1, 16, 2);
+      x.fillStyle = MAG;
+      di(cx + cl(d.ils.loc, -2.3, 2.3) * 36, 364);
+      x.fill();
+      if (d.ils.gsOk) {
+        di(368, cy - cl(d.ils.gs, -2.3, 2.3) * 38);
+        x.fill();
+      }
+      txt(x, `${d.ils.id}/${d.ils.crs}\xB0`, 120, 60, WHT, 15, "left");
+      txt(x, `DME ${d.ils.dme.toFixed(1)}`, 120, 76, WHT, 15, "left");
+    }
+    const ky = 2.9, tape = (X, W2) => {
+      x.fillStyle = "#39414c";
+      x.fillRect(X, 56, W2, 324);
+    };
+    tape(16, 74);
+    x.save();
+    x.beginPath();
+    x.rect(16, 56, 92, 324);
+    x.clip();
+    for (let v = Math.ceil((d.ias - 62) / 10) * 10; v < d.ias + 62; v += 10) {
+      if (v < 0) continue;
+      const Y = cy + (d.ias - v) * ky;
+      x.fillStyle = WHT;
+      x.fillRect(78, Y - 1, 12, 2);
+      if (v % 20 === 0) txt(x, v, 72, Y, WHT, 20, "right");
+    }
+    const Ys = (v) => cy + (d.ias - v) * ky;
+    if (d.vmax) {
+      const Y = Ys(d.vmax);
+      for (let y = Y; y > 40; y -= 14) {
+        x.fillStyle = "#ff2a2a";
+        x.fillRect(91, y - 7, 8, 7);
+      }
+    }
+    if (d.vmin && !d.ground) {
+      const Y = Ys(d.vmin);
+      for (let y = Y; y < 390; y += 14) {
+        x.fillStyle = "#ff2a2a";
+        x.fillRect(91, y, 8, 7);
+      }
+      x.strokeStyle = AMB;
+      x.lineWidth = 2;
+      x.strokeRect(91, Ys(d.vmin + 14), 7, 14 * ky);
+    }
+    for (const [n, v] of d.bugs || []) {
+      const Y = Ys(v);
+      x.fillStyle = GRN;
+      x.fillRect(84, Y - 1.5, 14, 3);
+      txt(x, n, 100, Y, GRN, 14, "left");
+    }
+    if (d.selSpd) {
+      const Y = cl(Ys(d.selSpd), 60, 376);
+      x.strokeStyle = MAG;
+      x.lineWidth = 2.5;
+      x.beginPath();
+      x.moveTo(78, Y);
+      x.lineTo(90, Y - 8);
+      x.lineTo(104, Y - 8);
+      x.lineTo(104, Y + 8);
+      x.lineTo(90, Y + 8);
+      x.closePath();
+      x.stroke();
+    }
+    if (Math.abs(d.accel || 0) > 0.3) {
+      x.strokeStyle = GRN;
+      x.lineWidth = 3;
+      const Y = cy - cl(d.accel * 10, -50, 50) * ky;
+      x.beginPath();
+      x.moveTo(84, cy);
+      x.lineTo(84, Y);
+      x.stroke();
+    }
+    x.restore();
+    const box = (X, Y, W2, H3, tip) => {
+      x.fillStyle = BLK;
+      x.strokeStyle = WHT;
+      x.lineWidth = 2;
+      x.beginPath();
+      x.moveTo(X, Y - H3);
+      if (tip < 0) {
+        x.lineTo(X + W2, Y - H3);
+        x.lineTo(X + W2, Y + H3);
+        x.lineTo(X, Y + H3);
+        x.lineTo(X, Y + 7);
+        x.lineTo(X - 9, Y);
+        x.lineTo(X, Y - 7);
+      } else {
+        x.lineTo(X + W2, Y - H3);
+        x.lineTo(X + W2, Y - 7);
+        x.lineTo(X + W2 + 9, Y);
+        x.lineTo(X + W2, Y + 7);
+        x.lineTo(X + W2, Y + H3);
+        x.lineTo(X, Y + H3);
+      }
+      x.closePath();
+      x.fill();
+      x.stroke();
+    };
+    box(14, cy, 62, 21, 1);
+    const ov = d.vmax && d.ias > d.vmax;
+    txt(x, pad(Math.max(d.ias, d.ground ? 45 : 0), 3), 70, cy + 1, ov ? "#ff4040" : WHT, 30, "right");
+    if (d.selSpd) txt(x, pad(d.selSpd, 3), 52, 40, MAG, 24);
+    if (d.mach > 0.4) txt(x, "." + pad(d.mach * 1e3, 3), 52, 398, WHT, 21);
+    else txt(x, `GS ${pad(d.gs, 1)}`, 52, 398, WHT, 19);
+    tape(378, 82);
+    x.save();
+    x.beginPath();
+    x.rect(378, 56, 84, 324);
+    x.clip();
+    const ka = 0.385;
+    for (let a = Math.ceil((d.alt - 430) / 100) * 100; a < d.alt + 430; a += 100) {
+      const Y = cy + (d.alt - a) * ka;
+      x.fillStyle = WHT;
+      x.fillRect(378, Y - 1, 11, 2);
+      if (a % 200 === 0) {
+        const th = Math.trunc(a / 1e3);
+        txt(x, pad(Math.abs(a) % 1e3, 3), 458, Y, WHT, 16, "right");
+        if (th) txt(x, th, 428, Y, WHT, 20, "right");
+      }
+    }
+    if (d.ra < 1500) {
+      const Y = cy + d.ra * ka;
+      x.fillStyle = "rgba(255,190,40,.35)";
+      x.fillRect(378, Y, 84, 300);
+      x.fillStyle = AMB;
+      x.fillRect(378, Y - 1, 84, 2);
+    }
+    if (d.selAlt != null) {
+      const Y = cl(cy + (d.alt - d.selAlt) * ka, 66, 370);
+      x.strokeStyle = MAG;
+      x.lineWidth = 2.5;
+      x.strokeRect(379, Y - 12, 12, 24);
+    }
+    x.restore();
+    box(392, cy, 76, 23, -1);
+    {
+      const a = Math.max(0, d.alt), th = Math.trunc(a / 1e3), rem = a % 1e3;
+      if (th) txt(x, th, 426, cy + 1, WHT, 29, "right");
+      txt(x, pad(Math.floor(rem / 20) * 20, 3), 465, cy + 1, WHT, 21, "right");
+    }
+    if (d.selAlt != null) txt(x, Math.round(d.selAlt), 420, 40, MAG, 24);
+    txt(x, "STD".replace("STD", d.alt > 1e4 ? "STD" : `${d.qnh || 1013} HPA`), 420, 398, GRN, 18);
+    x.fillStyle = "#39414c";
+    x.beginPath();
+    x.moveTo(472, 110);
+    x.lineTo(492, 110);
+    x.lineTo(506, 150);
+    x.lineTo(506, 286);
+    x.lineTo(492, 326);
+    x.lineTo(472, 326);
+    x.closePath();
+    x.fill();
+    const vy = (v) => {
+      const a = Math.abs(v) / 1e3, q2 = a < 1 ? a * 46 : a < 2 ? 46 + (a - 1) * 26 : 72 + (a - 2) * 6.2;
+      return cy - Math.sign(v) * Math.min(q2, 98);
+    };
+    for (const v of [6, 2, 1, -1, -2, -6]) {
+      txt(x, Math.abs(v), 479, vy(v * 1e3), WHT, 13);
+      x.fillStyle = WHT;
+      x.fillRect(486, vy(v * 1e3) - 1, 7, 2);
+    }
+    x.fillRect(486, cy - 1, 9, 2);
+    x.strokeStyle = WHT;
+    x.lineWidth = 3;
+    x.beginPath();
+    x.moveTo(512, cy);
+    x.lineTo(488, vy(d.vs));
+    x.stroke();
+    if (Math.abs(d.vs) > 400) txt(x, Math.round(Math.abs(d.vs) / 50) * 50, 488, d.vs > 0 ? 97 : 340, WHT, 16);
+    x.save();
+    x.beginPath();
+    x.rect(96, 402, 284, 110);
+    x.clip();
+    x.translate(cx, 602);
+    x.fillStyle = "#39414c";
+    x.beginPath();
+    x.arc(0, 0, 176, 0, 7);
+    x.fill();
+    for (let a = 0; a < 360; a += 5) {
+      const q2 = (a - d.hdg - 90) * r, c = Math.cos(q2), s = Math.sin(q2);
+      if (s > -0.55) continue;
+      const l = a % 10 ? 7 : 13;
+      x.strokeStyle = WHT;
+      x.lineWidth = 2;
+      x.beginPath();
+      x.moveTo(c * 176, s * 176);
+      x.lineTo(c * (176 - l), s * (176 - l));
+      x.stroke();
+      if (a % 30 === 0) {
+        x.save();
+        x.translate(c * 148, s * 148);
+        x.rotate(q2 + Math.PI / 2);
+        txt(x, a / 10, 0, 0, WHT, 19);
+        x.restore();
+      }
+    }
+    if (d.selHdg != null) {
+      const q2 = cl(wrap(d.selHdg - d.hdg), -56, 56) * r - Math.PI / 2;
+      x.save();
+      x.rotate(q2 + Math.PI / 2);
+      x.strokeStyle = MAG;
+      x.lineWidth = 2.5;
+      x.strokeRect(-9, -186, 18, 9);
+      x.restore();
+    }
+    {
+      const q2 = cl(wrap(d.trk - d.hdg), -50, 50) * r;
+      x.save();
+      x.rotate(q2);
+      x.strokeStyle = WHT;
+      x.lineWidth = 2;
+      x.beginPath();
+      x.moveTo(0, -176);
+      x.lineTo(0, -96);
+      x.stroke();
+      x.restore();
+    }
+    x.restore();
+    x.fillStyle = WHT;
+    x.beginPath();
+    x.moveTo(cx, 425);
+    x.lineTo(cx - 8, 411);
+    x.lineTo(cx + 8, 411);
+    x.fill();
+    txt(x, pad(Math.round(d.hdg) % 360 || 360, 3) + " H", cx, 500, GRN, 19);
+    x.fillStyle = "#1b2129";
+    x.fillRect(108, 6, 262, 34);
+    x.fillStyle = WHT;
+    x.fillRect(195, 9, 1.5, 28);
+    x.fillRect(282, 9, 1.5, 28);
+    (d.fma || ["", "", ""]).forEach((t, i) => txt(x, t, 151 + i * 87, 23, GRN, 17, "center", 700));
+    txt(x, d.ap ? "CMD" : "FD", cx, 58, d.ap ? GRN : GRN, 22, "center", 700);
+    if (d.warn) {
+      x.fillStyle = "#c8281e";
+      x.fillRect(cx - 76, 262, 152, 30);
+      txt(x, d.warn, cx, 278, "#fff", 22, "center", 800);
+    }
+    x.restore();
+  }
+  function drawND(x, d, S = 512) {
+    x.save();
+    x.scale(S / 512, S / 512);
+    x.fillStyle = BLK;
+    x.fillRect(0, 0, 512, 512);
+    const cx = 256, cy = 412, R = 330, r = Math.PI / 180, rg = d.range, k = R / (rg * 1852), c0 = Math.cos(d.trk * r), s0 = Math.sin(d.trk * r);
+    const P3 = (wx, wn) => {
+      const a = (wx - d.x) * k, b = (wn - d.n) * k;
+      return [cx + a * c0 - b * s0, cy - (a * s0 + b * c0)];
+    };
+    x.save();
+    x.beginPath();
+    x.rect(0, 62, 512, 450);
+    x.clip();
+    x.strokeStyle = "#9aa3ad";
+    x.lineWidth = 1.2;
+    for (const q2 of [0.25, 0.5, 0.75]) {
+      x.setLineDash([3, 6]);
+      x.beginPath();
+      x.arc(cx, cy, R * q2, Math.PI * 1.12, Math.PI * 1.88);
+      x.stroke();
+    }
+    x.setLineDash([]);
+    for (const a of d.airports || []) {
+      const p = P3(a.x, a.n);
+      x.strokeStyle = CYN;
+      x.lineWidth = 2;
+      x.beginPath();
+      x.arc(p[0], p[1], 8, 0, 7);
+      x.stroke();
+      txt(x, a.id, p[0] + 13, p[1] + 10, CYN, 16, "left");
+    }
+    for (const w of d.runways || []) {
+      const a = P3(w.x1, w.n1), b = P3(w.x2, w.n2);
+      x.strokeStyle = WHT;
+      x.lineWidth = 3;
+      x.beginPath();
+      x.moveTo(...a);
+      x.lineTo(...b);
+      x.stroke();
+      if (w.ext) {
+        const e2 = P3(w.ex, w.en);
+        x.setLineDash([9, 7]);
+        x.lineWidth = 1.6;
+        x.beginPath();
+        x.moveTo(...a);
+        x.lineTo(...e2);
+        x.stroke();
+        x.setLineDash([]);
+      }
+    }
+    if (d.route?.length) {
+      x.strokeStyle = MAG;
+      x.lineWidth = 2.6;
+      x.beginPath();
+      let st = false;
+      for (const p of d.route) {
+        const q2 = P3(p.x, p.n);
+        if (!st) {
+          x.moveTo(...q2);
+          st = true;
+        } else x.lineTo(...q2);
+      }
+      x.stroke();
+      for (const p of d.route) {
+        const q2 = P3(p.x, p.n);
+        if (q2[1] < 62 || q2[1] > 512) continue;
+        const c = p.act ? MAG : WHT;
+        x.strokeStyle = c;
+        x.lineWidth = 2;
+        x.beginPath();
+        for (let i = 0; i < 4; i++) {
+          const a = i * Math.PI / 2 - Math.PI / 2;
+          x.lineTo(q2[0] + Math.cos(a) * 8, q2[1] + Math.sin(a) * 8);
+          x.lineTo(q2[0] + Math.cos(a + 0.785) * 2.6, q2[1] + Math.sin(a + 0.785) * 2.6);
+        }
+        x.closePath();
+        x.stroke();
+        txt(x, p.name, q2[0] + 13, q2[1] + 12, c, 15, "left");
+      }
+    }
+    for (const t of d.traffic || []) {
+      const q2 = P3(t.x, t.n), dz = Math.round((t.alt - d.alt) / 100);
+      if (q2[1] < 62) continue;
+      const close = Math.hypot(t.x - d.x, t.n - d.n) < 9e3 && Math.abs(dz) < 12;
+      x.strokeStyle = x.fillStyle = close ? AMB : WHT;
+      x.lineWidth = 2;
+      x.beginPath();
+      x.moveTo(q2[0], q2[1] - 8);
+      x.lineTo(q2[0] + 7, q2[1]);
+      x.lineTo(q2[0], q2[1] + 8);
+      x.lineTo(q2[0] - 7, q2[1]);
+      x.closePath();
+      close ? x.fill() : x.stroke();
+      txt(x, (dz >= 0 ? "+" : "-") + pad(Math.abs(dz), 2), q2[0], q2[1] + (dz >= 0 ? -17 : 17), x.fillStyle, 14);
+    }
+    x.restore();
+    x.strokeStyle = WHT;
+    x.lineWidth = 2;
+    x.beginPath();
+    x.arc(cx, cy, R, Math.PI * 1.08, Math.PI * 1.92);
+    x.stroke();
+    x.save();
+    x.beginPath();
+    x.rect(0, 62, 512, 330);
+    x.clip();
+    for (let a = 0; a < 360; a += 5) {
+      const q2 = (a - d.trk - 90) * r, c = Math.cos(q2), s = Math.sin(q2);
+      if (s > -0.2) continue;
+      const l = a % 10 ? 8 : 15;
+      x.beginPath();
+      x.moveTo(cx + c * R, cy + s * R);
+      x.lineTo(cx + c * (R - l), cy + s * (R - l));
+      x.stroke();
+      if (a % 30 === 0) {
+        x.save();
+        x.translate(cx + c * (R - 29), cy + s * (R - 29));
+        x.rotate(q2 + Math.PI / 2);
+        txt(x, a / 10, 0, 0, WHT, 20);
+        x.restore();
+      }
+    }
+    if (d.selHdg != null) {
+      const q2 = wrap(d.selHdg - d.trk) * r;
+      x.save();
+      x.translate(cx, cy);
+      x.rotate(q2);
+      x.strokeStyle = MAG;
+      x.lineWidth = 2.5;
+      x.strokeRect(-10, -R - 9, 20, 9);
+      x.setLineDash([7, 6]);
+      x.beginPath();
+      x.moveTo(0, -R);
+      x.lineTo(0, 0);
+      x.stroke();
+      x.setLineDash([]);
+      x.restore();
+    }
+    x.restore();
+    x.strokeStyle = WHT;
+    x.lineWidth = 2;
+    x.beginPath();
+    x.moveTo(cx, cy - 12);
+    x.lineTo(cx, cy - R);
+    x.stroke();
+    x.beginPath();
+    x.moveTo(cx, cy - 16);
+    x.lineTo(cx - 10, cy + 14);
+    x.lineTo(cx + 10, cy + 14);
+    x.closePath();
+    x.stroke();
+    txt(x, rg / 2, cx - 16, cy - R / 2, WHT, 16);
+    x.fillStyle = BLK;
+    x.fillRect(0, 0, 512, 62);
+    txt(x, "GS", 14, 18, WHT, 15, "left");
+    txt(x, pad(d.gs, 3), 38, 18, WHT, 22, "left");
+    txt(x, "TAS", 88, 18, WHT, 15, "left");
+    txt(x, pad(d.tas, 3), 122, 18, WHT, 22, "left");
+    if (d.wind && d.wind[1] > 2) {
+      txt(x, `${pad(d.wind[0], 3)}\xB0/${Math.round(d.wind[1])}`, 14, 42, WHT, 17, "left");
+      x.save();
+      x.translate(112, 44);
+      x.rotate((d.wind[0] + 180 - d.trk) * r);
+      x.strokeStyle = WHT;
+      x.lineWidth = 2;
+      x.beginPath();
+      x.moveTo(0, 11);
+      x.lineTo(0, -11);
+      x.lineTo(-5, -4);
+      x.moveTo(0, -11);
+      x.lineTo(5, -4);
+      x.stroke();
+      x.restore();
+    }
+    x.fillStyle = BLK;
+    x.fillRect(cx - 60, 6, 120, 40);
+    txt(x, "TRK", cx - 40, 26, GRN, 17);
+    x.strokeStyle = WHT;
+    x.strokeRect(cx - 22, 11, 50, 28);
+    txt(x, pad(Math.round(d.trk) % 360 || 360, 3), cx + 3, 26, WHT, 23);
+    txt(x, "MAG", cx + 49, 26, GRN, 17);
+    if (d.next) {
+      txt(x, d.next.name, 498, 16, MAG, 20, "right");
+      txt(x, d.next.eta, 498, 35, WHT, 17, "right");
+      txt(x, `${d.next.nm.toFixed(1)} NM`, 498, 53, WHT, 17, "right");
+    }
+    if (d.vdev != null) {
+      x.strokeStyle = WHT;
+      x.lineWidth = 2;
+      x.beginPath();
+      x.moveTo(490, 300);
+      x.lineTo(490, 440);
+      x.stroke();
+      for (const q2 of [300, 370, 440]) {
+        x.beginPath();
+        x.moveTo(484, q2);
+        x.lineTo(496, q2);
+        x.stroke();
+      }
+      x.fillStyle = MAG;
+      const Y = 370 + cl(d.vdev / 400, -1, 1) * 70;
+      x.beginPath();
+      x.moveTo(490, Y - 7);
+      x.lineTo(483, Y);
+      x.lineTo(490, Y + 7);
+      x.lineTo(497, Y);
+      x.fill();
+    }
+    txt(x, "TFC", 14, 492, CYN, 17, "left");
+    x.restore();
+  }
+  function drawEICAS(x, d, S = 512) {
+    x.save();
+    x.scale(S / 512, S / 512);
+    x.fillStyle = BLK;
+    x.fillRect(0, 0, 512, 512);
+    const gauge = (X, Y, R, v, max, label, red, sel, dec = 1) => {
+      const a0 = 0, sp = Math.PI * 1.17, A = (q3) => a0 + cl(q3 / max, 0, 1.05) * sp;
+      x.fillStyle = "#3a424c";
+      x.beginPath();
+      x.moveTo(X, Y);
+      x.arc(X, Y, R - 3, a0, A(v));
+      x.closePath();
+      x.fill();
+      x.strokeStyle = WHT;
+      x.lineWidth = 2.6;
+      x.beginPath();
+      x.arc(X, Y, R, a0, A(max * 0.97));
+      x.stroke();
+      x.strokeStyle = "#ff3030";
+      x.lineWidth = 4;
+      const q2 = A(red);
+      x.beginPath();
+      x.moveTo(X + Math.cos(q2) * (R - 6), Y + Math.sin(q2) * (R - 6));
+      x.lineTo(X + Math.cos(q2) * (R + 9), Y + Math.sin(q2) * (R + 9));
+      x.stroke();
+      if (sel != null) {
+        const s = A(sel);
+        x.strokeStyle = GRN;
+        x.lineWidth = 4;
+        x.beginPath();
+        x.moveTo(X + Math.cos(s) * R, Y + Math.sin(s) * R);
+        x.lineTo(X + Math.cos(s) * (R + 12), Y + Math.sin(s) * (R + 12));
+        x.stroke();
+      }
+      const n = A(v);
+      x.strokeStyle = WHT;
+      x.lineWidth = 3;
+      x.beginPath();
+      x.moveTo(X, Y);
+      x.lineTo(X + Math.cos(n) * R, Y + Math.sin(n) * R);
+      x.stroke();
+      x.strokeStyle = WHT;
+      x.lineWidth = 1.8;
+      x.fillStyle = BLK;
+      x.fillRect(X + 2, Y - R * 0.72, 66, 27);
+      x.strokeRect(X + 2, Y - R * 0.72, 66, 27);
+      txt(x, v.toFixed(dec), X + 64, Y - R * 0.72 + 14, WHT, 23, "right");
+    };
+    const t = (d.thr || 0) * 100;
+    txt(x, d.thrMode || "N1", 150, 20, GRN, 20);
+    txt(x, `TAT +${d.oat ?? 11}c`, 30, 20, CYN, 15, "left");
+    gauge(94, 118, 62, d.n1[0] * 100, 110, "", 104, t);
+    gauge(250, 118, 62, d.n1[1] * 100, 110, "", 104, t);
+    txt(x, "N1", 172, 176, CYN, 17);
+    gauge(94, 268, 50, d.egt[0], 1e3, "", 950, null, 0);
+    gauge(250, 268, 50, d.egt[1], 1e3, "", 950, null, 0);
+    txt(x, "EGT", 172, 322, CYN, 17);
+    txt(x, d.ff[0].toFixed(2), 104, 350, WHT, 22);
+    txt(x, "FF", 172, 350, CYN, 17);
+    txt(x, d.ff[1].toFixed(2), 240, 350, WHT, 22);
+    x.strokeStyle = GRY;
+    x.lineWidth = 1.5;
+    x.beginPath();
+    x.moveTo(340, 10);
+    x.lineTo(340, 502);
+    x.stroke();
+    const al = d.alerts || [];
+    al.slice(0, 9).forEach(([s, c], i) => txt(x, s, 352, 24 + i * 22, c === 2 ? "#ff4038" : c === 1 ? AMB : c === 3 ? GRN : WHT, 17, "left", 700));
+    txt(x, "GEAR", 424, 258, CYN, 15);
+    const gp = d.gearPos;
+    for (const [X, Y] of [[424, 282], [384, 308], [464, 308]]) {
+      x.strokeStyle = gp > 0.98 ? GRN : gp > 0.02 ? AMB : "#2c333b";
+      x.lineWidth = 2;
+      x.strokeRect(X - 19, Y - 11, 38, 22);
+      if (gp > 0.98) txt(x, "DN", X, Y + 1, GRN, 15);
+      else if (gp > 0.02) {
+        x.beginPath();
+        for (let i = -14; i < 16; i += 8) {
+          x.moveTo(X + i - 4, Y + 9);
+          x.lineTo(X + i + 4, Y - 9);
+        }
+        x.stroke();
+      }
+    }
+    txt(x, "FLAPS", 424, 346, CYN, 15);
+    x.strokeStyle = WHT;
+    x.lineWidth = 2;
+    x.beginPath();
+    x.arc(424, 408, 42, -Math.PI / 2, Math.PI);
+    x.stroke();
+    [0, 1, 5, 15, 30, 40].forEach((f, i) => {
+      const a = -Math.PI / 2 + i / 5 * Math.PI * 1.5;
+      txt(x, f || "UP", 424 + Math.cos(a) * 58, 408 + Math.sin(a) * 55, d.flapSel === f ? GRN : WHT, 14);
+    });
+    {
+      const L3 = [0, 1, 5, 15, 30, 40];
+      let i = 0;
+      while (i < 4 && d.flaps > L3[i + 1]) i++;
+      const a = -Math.PI / 2 + (i + (d.flaps - L3[i]) / (L3[i + 1] - L3[i])) / 5 * Math.PI * 1.5;
+      x.strokeStyle = GRN;
+      x.lineWidth = 4;
+      x.beginPath();
+      x.moveTo(424, 408);
+      x.lineTo(424 + Math.cos(a) * 38, 408 + Math.sin(a) * 38);
+      x.stroke();
+    }
+    const fq = [d.fuel * 0.42, d.fuel * 0.16, d.fuel * 0.42];
+    txt(x, "FUEL KG", 172, 390, CYN, 15);
+    [60, 172, 284].forEach((X, i) => {
+      x.strokeStyle = WHT;
+      x.lineWidth = 2;
+      x.beginPath();
+      x.arc(X, 436, 32, Math.PI * 0.8, Math.PI * 2.2);
+      x.stroke();
+      const a = Math.PI * (0.8 + 1.4 * cl(fq[i] / 4e3, 0, 1));
+      x.strokeStyle = GRN;
+      x.lineWidth = 4;
+      x.beginPath();
+      x.arc(X, 436, 27, Math.PI * 0.8, a);
+      x.stroke();
+      txt(x, Math.round(fq[i] / 10) * 10, X, 440, WHT, 17);
+    });
+    txt(x, `TOTAL ${Math.round(d.fuel / 10) * 10}`, 172, 492, WHT, 20);
+    x.restore();
+  }
+  function drawMCP(x, d) {
+    x.fillStyle = "#4b4d4e";
+    x.fillRect(0, 0, 1024, 96);
+    const win = (X, W2, lab, v, on = true) => {
+      txt(x, lab, X + W2 / 2, 13, "#e8e6df", 15);
+      x.fillStyle = "#0b0c0d";
+      x.fillRect(X, 24, W2, 34);
+      x.strokeStyle = "#222";
+      x.lineWidth = 2;
+      x.strokeRect(X, 24, W2, 34);
+      if (on) txt(x, v, X + W2 - 8, 42, "#fff3d8", 29, "right", 700);
+    };
+    const btn = (X, lab, on, w = 52, Y = 68) => {
+      x.fillStyle = "#2f3133";
+      x.fillRect(X, Y, w, 23);
+      x.strokeStyle = "#151617";
+      x.strokeRect(X, Y, w, 23);
+      x.fillStyle = on ? "#4dff5c" : "#1c2a1d";
+      x.fillRect(X + 4, Y + 3, w - 8, 4);
+      txt(x, lab, X + w / 2, Y + 15, "#efece2", 12, "center", 700);
+    };
+    win(58, 62, "COURSE", pad(d.crs || 0, 3));
+    win(206, 82, "IAS/MACH", pad(d.mcp.spd, 3));
+    win(366, 70, "HEADING", pad(d.mcp.hdg, 3));
+    win(520, 104, "ALTITUDE", String(Math.round(d.mcp.alt / 100) * 100));
+    win(672, 96, "VERT SPEED", (d.mcp.vs > 0 ? "+" : "") + Math.round(d.mcp.vs / 100) * 100, d.mcp.mode === "SEL");
+    win(930, 62, "COURSE", pad(d.crs || 0, 3));
+    btn(150, "N1", d.fma?.[0] === "N1");
+    btn(210, "SPEED", /SPD/.test(d.fma?.[0] || ""));
+    btn(296, "VNAV", d.ap && /VNAV|ALT HLD/.test(d.fma?.[2] || ""));
+    btn(366, "HDG SEL", /HDG/.test(d.fma?.[1] || ""), 64);
+    btn(442, "LNAV", /LNAV/.test(d.fma?.[1] || ""));
+    btn(500, "APP", /LOC|G\/S/.test((d.fma?.[1] || "") + (d.fma?.[2] || "")));
+    btn(560, "ALT HLD", /ALT/.test(d.fma?.[2] || ""), 66);
+    btn(672, "V/S", /V\/S/.test(d.fma?.[2] || ""));
+    btn(800, "CMD A", d.ap, 62, 26);
+    btn(868, "CMD B", false, 52, 26);
+    btn(800, "CWS A", false, 62);
+    btn(868, "CWS B", false, 52);
+    txt(x, "A/T ARM", 160, 18, "#e8e6df", 13);
+    x.fillStyle = d.ap ? "#4dff5c" : "#26382a";
+    x.fillRect(148, 32, 24, 5);
+  }
+  function drawCDU(x, d) {
+    x.fillStyle = "#050806";
+    x.fillRect(0, 0, 384, 300);
+    const L3 = d.cdu || [];
+    L3.forEach(([a, b, c], i) => {
+      const Y = 18 + i * 23.5, col = { g: "#4dff6a", w: "#f0f4f0", m: "#ff66ff", c: "#55e6ff" }[c || "w"];
+      x.font = '600 19px "Courier New",monospace';
+      x.textBaseline = "middle";
+      x.fillStyle = col;
+      x.textAlign = "left";
+      x.fillText(a || "", 10, Y);
+      x.textAlign = "right";
+      x.fillText(b || "", 374, Y);
+    });
+  }
+
+  // src/aircraft/cockpit.js
+  var canvas = (w, h) => {
+    const c = document.createElement("canvas");
+    c.width = w;
+    c.height = h;
+    return c;
+  };
+  var ctex = (c, srgb = true) => {
+    const t = new CanvasTexture(c);
+    if (srgb) t.colorSpace = SRGBColorSpace;
+    t.anisotropy = 8;
+    return t;
+  };
+  var T = (x, s, X, Y, size = 10, c = "#e9e6dc", al = "center", w = 700) => {
+    x.font = `${w} ${size}px Arial,Helvetica,sans-serif`;
+    x.textAlign = al;
+    x.textBaseline = "middle";
+    x.fillStyle = c;
+    x.fillText(s, X, Y);
+  };
+  var PANEL2 = "#6d6a64";
+  var PAN = [0.43, 0.415, 0.39];
+  var DK = [0.045, 0.047, 0.05];
+  var LT = [0.6, 0.59, 0.565];
+  var MID = [0.3, 0.295, 0.285];
+  function panelTex(w, h, draw, seed = 1) {
+    const c = canvas(w, h), x = c.getContext("2d"), r = rng(seed);
+    x.fillStyle = PANEL2;
+    x.fillRect(0, 0, w, h);
+    for (let i = 0; i < w * h / 500; i++) {
+      x.fillStyle = `rgba(${r() < 0.5 ? "255,255,255" : "0,0,0"},${r() * 0.05})`;
+      x.fillRect(r() * w, r() * h, r() * 3 + 1, r() * 3 + 1);
+    }
+    const e2 = canvas(w, h), y = e2.getContext("2d");
+    y.fillStyle = "#000";
+    y.fillRect(0, 0, w, h);
+    draw(x, y);
+    return new MeshStandardMaterial({ map: ctex(c), emissiveMap: ctex(e2), emissive: 16767392, emissiveIntensity: 0, roughness: 0.72 });
+  }
+  var both = (x, y) => (s, X, Y, z, c, al) => {
+    T(x, s, X, Y, z, c, al);
+    T(y, s, X, Y, z, "#ffffff", al);
+  };
+  var screw = (x, X, Y) => {
+    x.fillStyle = "#8b8880";
+    x.beginPath();
+    x.arc(X, Y, 4, 0, 7);
+    x.fill();
+    x.strokeStyle = "#3c3a36";
+    x.lineWidth = 1.4;
+    x.beginPath();
+    x.moveTo(X - 3, Y - 2);
+    x.lineTo(X + 3, Y + 2);
+    x.stroke();
+  };
+  var sub = (x, X, Y, w, h, c = "rgba(0,0,0,.35)") => {
+    x.strokeStyle = c;
+    x.lineWidth = 2;
+    x.strokeRect(X, Y, w, h);
+    x.strokeStyle = "rgba(255,255,255,.12)";
+    x.strokeRect(X + 2, Y + 2, w, h);
+    screw(x, X + 9, Y + 9);
+    screw(x, X + w - 9, Y + 9);
+    screw(x, X + 9, Y + h - 9);
+    screw(x, X + w - 9, Y + h - 9);
+  };
+  var Cockpit = class {
+    constructor(scene) {
+      const g = this.g = new Group();
+      scene.add(g);
+      this.hot = [];
+      this.night = [];
+      const M3 = new MeshStandardMaterial({ vertexColors: true, roughness: 0.78, side: DoubleSide }), G2 = new MeshStandardMaterial({ vertexColors: true, roughness: 0.35, metalness: 0.25, side: DoubleSide });
+      const add = (geo, mat3 = M3, p = g, sh = true) => {
+        const m = new Mesh(geo, mat3);
+        m.castShadow = sh;
+        m.receiveShadow = true;
+        p.add(m);
+        return m;
+      };
+      const plane = (w, h, mat3, x, y, z, rx, ry = 0, p = g) => {
+        const m = new Mesh(new PlaneGeometry(w, h), mat3);
+        m.position.set(x, y, z);
+        m.rotation.set(rx, ry, 0, "YXZ");
+        m.receiveShadow = true;
+        p.add(m);
+        return m;
+      };
+      const b = new GB();
+      const mir = (p) => [-p[0], p[1], p[2]];
+      const S = [[0, -0.3, -1.34], [-0.78, -0.31, -1.1], [-1.08, -0.24, -0.46], [-1.16, -0.18, 0.02], [-1.18, -0.12, 0.36]], Hd = [[0, 0.385, -1], [-0.69, 0.39, -0.8], [-0.93, 0.39, -0.36], [-1.02, 0.34, 0.04], [-1.05, 0.3, 0.36]], Hi = [[0, 0.52, -0.86], [-0.6, 0.52, -0.66], [-0.8, 0.53, -0.32], [-0.86, 0.52, 0.05], [-0.88, 0.5, 0.4]];
+      const bar = (a, c, w, d, col) => {
+        const A = new Vector3(...a), C2 = new Vector3(...c), dir = C2.clone().sub(A).normalize(), o = A.clone().add(C2).multiplyScalar(0.5).normalize(), s = dir.clone().cross(o).normalize(), n = s.clone().cross(dir).normalize();
+        const q2 = (P3, i, j2) => [P3.x + s.x * i * w + n.x * j2 * d, P3.y + s.y * i * w + n.y * j2 * d, P3.z + s.z * i * w + n.z * j2 * d];
+        b.color(...col);
+        const ring = (P3) => [[-1, 0.5], [-0.72, -1], [0.72, -1], [1, 0.5]].map(([i, j2]) => q2(P3, i, j2));
+        b.grid([ring(A), ring(C2)], true);
+      };
+      for (const f of [(p) => p, mir]) {
+        const s = S.map(f), h = Hd.map(f), t = Hi.map(f);
+        for (let i = 0; i < 4; i++) {
+          bar(h[i], h[i + 1], 0.035, 0.025, LT);
+          bar(s[i], s[i + 1], 0.035, 0.03, LT);
+          if (i) bar(s[i], h[i], i === 1 ? 0.04 : 0.038, 0.035, LT);
+          b.color(...LT);
+          b.quad(b.v(h[i]), b.v(h[i + 1]), b.v(t[i + 1]), b.v(t[i]));
+        }
+        b.color(...PAN);
+        const low = [[0, -0.5, -1.3], [-0.9, -0.55, -1], [-1.12, -0.62, -0.46], [-1.22, -0.62, 0.05], [-1.24, -0.62, 0.5]].map(f), fl = low.map((p) => [p[0], -1.25, p[2]]);
+        for (let i = 0; i < 4; i++) {
+          b.quad(b.v(s[i]), b.v(s[i + 1]), b.v(low[i + 1]), b.v(low[i]));
+          b.quad(b.v(low[i]), b.v(low[i + 1]), b.v(fl[i + 1]), b.v(fl[i]));
+        }
+        b.color(...LT);
+        const aw = [[-1.18, -0.12, 0.36], [-1.05, 0.3, 0.36], [-0.88, 0.5, 0.4], [-0.9, 0.55, 1.4], [-1.2, 0.3, 1.4], [-1.3, -0.2, 1.4]].map(f);
+        b.quad(b.v(aw[0]), b.v(aw[1]), b.v(aw[4]), b.v(aw[5]));
+        b.quad(b.v(aw[1]), b.v(aw[2]), b.v(aw[3]), b.v(aw[4]));
+        b.color(...PAN);
+        b.quad(b.v([...f([-1.24, -0.62, 0.5])]), b.v(aw[0]), b.v(aw[5]), b.v(f([-1.3, -1.25, 1.4])));
+      }
+      bar(S[0], Hd[0], 0.046, 0.04, LT);
+      b.color(...LT);
+      b.quad(b.v([-0.9, 0.55, 1.4]), b.v([0.9, 0.55, 1.4]), b.v([0.86, 0.55, 0.05]), b.v([-0.86, 0.55, 0.05]));
+      b.color(0.34, 0.33, 0.31);
+      b.quad(b.v([-1.3, -1.25, 1.4]), b.v([1.3, -1.25, 1.4]), b.v([0.9, 0.55, 1.4]), b.v([-0.9, 0.55, 1.4]));
+      b.color(0.16, 0.16, 0.17);
+      b.quad(b.v([-1.3, -1.25, -1.3]), b.v([1.3, -1.25, -1.3]), b.v([1.3, -1.25, 1.4]), b.v([-1.3, -1.25, 1.4]));
+      b.color(0.03, 0.03, 0.03);
+      for (const s of [-1, 1]) b.cyl([s * 0.08, -0.27, -1.36], [s * 0.42, -0.255, -1.27], 8e-3, 6e-3, 5);
+      b.color(...DK);
+      const gs = (z, y, w) => [[-w, y - 0.035, z + 0.02], [-w * 0.72, y, z], [-0.42, y + 0.018, z], [0, y + 0.022, z], [0.42, y + 0.018, z], [w * 0.72, y, z], [w, y - 0.035, z + 0.02]];
+      b.grid([gs(-1.32, -0.3, 0.9), gs(-1.02, -0.262, 1), gs(-0.74, -0.262, 1.02), gs(-0.66, -0.272, 1.02), gs(-0.635, -0.3, 1.01), gs(-0.65, -0.325, 1), gs(-0.78, -0.335, 1)]);
+      b.color(0.2, 0.2, 0.205);
+      b.box(0, -0.292, -0.66, 0.86, 0.085, 0.1);
+      b.color(...DK);
+      for (const s of [-1, 1]) {
+        b.box(s * 0.6, -0.3, -0.655, 0.2, 0.066, 0.09);
+        b.color(0.5, 0.06, 0.05);
+        b.box(s * 0.76, -0.296, -0.628, 0.046, 0.03, 0.02);
+        b.color(0.55, 0.36, 0.05);
+        b.box(s * 0.815, -0.296, -0.628, 0.046, 0.03, 0.02);
+        b.color(...DK);
+      }
+      b.color(...PAN);
+      b.quad(b.v([-1, -0.8, -0.7]), b.v([1, -0.8, -0.7]), b.v([1, -0.325, -0.79]), b.v([-1, -0.325, -0.79]));
+      b.color(...MID);
+      b.box(0, -0.86, -0.7, 2, 0.14, 0.05);
+      add(b.build(true));
+      const tilt = -0.188, zAt = (y) => -0.79 + (-0.325 - y) * 0.1895;
+      const PT = panelTex(2048, 486, (x, y) => {
+        const t = both(x, y);
+        const X = (m) => (m + 1) * 1024, Y = (m) => (-0.325 - m) * 1024;
+        for (const [a, w] of [[-0.985, 0.53], [-0.45, 0.3], [-0.14, 0.28], [0.145, 0.3], [0.455, 0.53]]) sub(x, X(a), 6, w * 1024, 470);
+        t("CAPTAIN", X(-0.8), 20, 15);
+        t("FIRST OFFICER", X(0.8), 20, 15);
+        t("LANDING GEAR", X(0.245), 262, 13);
+        t("UP", X(0.335), 300, 14);
+        t("OFF", X(0.335), 360, 14);
+        t("DN", X(0.335), 424, 14);
+        t("SPD REF", X(-0.235), 158, 12);
+        t("FLAPS", X(0.245), 150, 13);
+        t("N1 SET", X(-0.235), 260, 12);
+        t("FUEL FLOW", X(-0.235), 380, 12);
+        t("BELOW G/S  P-INHIBIT", X(-0.6), 452, 11);
+        t("GROUND PROXIMITY", X(0.6), 452, 11);
+        x.fillStyle = "#16181a";
+        for (const q2 of [-0.93, 0.93]) {
+          x.beginPath();
+          x.arc(X(q2), 120, 42, 0, 7);
+          x.fill();
+          t("CLOCK", X(q2), 178, 11);
+        }
+      }, 3);
+      this.night.push(PT);
+      plane(2, 0.4834, PT, 0, (-0.325 - 0.8) / 2, -0.745 + 15e-4, tilt);
+      const mkS = (w, h) => {
+        const c = canvas(w, h), x = c.getContext("2d");
+        const t = ctex(c);
+        t.generateMipmaps = true;
+        t.minFilter = LinearMipmapLinearFilter;
+        return { c, x, t, m: new MeshStandardMaterial({ color: 328965, emissive: 16777215, emissiveMap: t, emissiveIntensity: 1, roughness: 0.16, envMapIntensity: 0.5 }) };
+      };
+      this.pfd = mkS(512, 512);
+      this.nd = mkS(512, 512);
+      this.eng = mkS(512, 512);
+      this.mcp = mkS(1024, 96);
+      this.cdu = mkS(384, 300);
+      const Z = (y) => zAt(y) + 0.012;
+      const bz = new GB();
+      const disp = (s, x0, y0, sz = 0.208) => {
+        plane(sz, sz, s.m, x0, y0, Z(y0) + 3e-3, tilt);
+        bz.color(0.07, 0.072, 0.075);
+        const o = sz / 2 + 0.011, hgt = Math.cos(tilt), M4 = new Matrix4().makeRotationX(tilt).setPosition(x0, y0, Z(y0)), P3 = (u, v, w) => {
+          const q2 = new Vector3(u, v, w).applyMatrix4(M4);
+          return [q2.x, q2.y, q2.z];
+        };
+        const i = sz / 2 - 1e-3;
+        const ring = (k, w) => [P3(-k, -k, w), P3(k, -k, w), P3(k, k, w), P3(-k, k, w)];
+        bz.grid([ring(o, -0.015), ring(o, 0.01), ring(i, 0.01), ring(i, 2e-3)], true);
+        void hgt;
+      };
+      disp(this.pfd, -0.688, -0.538);
+      disp(this.nd, -0.46, -0.538);
+      disp(this.eng, 0, -0.532, 0.206);
+      disp(this.nd, 0.46, -0.538);
+      disp(this.pfd, 0.688, -0.538);
+      this.sys = mkS(512, 512);
+      plane(0.2, 0.2, this.sys.m, 0, -0.735, -0.655, -0.42);
+      bz.color(0.07, 0.072, 0.075);
+      bz.box(0, -0.735, -0.668, 0.225, 0.225, 0.016, -0.42);
+      const isfd = mkS(128, 128);
+      this.isfd = isfd;
+      plane(0.078, 0.078, isfd.m, -0.235, -0.6, Z(-0.6) + 4e-3, tilt);
+      bz.box(-0.235, -0.6, Z(-0.6) - 6e-3, 0.094, 0.094, 0.016, tilt);
+      add(bz.build(true), G2);
+      const kb = new GB();
+      const knob = (x, y, z, r2, h, rx, c = [0.1, 0.1, 0.105]) => {
+        kb.color(...c);
+        const q2 = new Vector3(0, -Math.sin(rx), Math.cos(rx)), e2 = [x + q2.x * h, y + q2.y * h, z + q2.z * h];
+        kb.cyl([x, y, z], e2, r2, r2 * 0.86, 14);
+        kb.color(0.9, 0.9, 0.88);
+        kb.box(e2[0], e2[1] + r2 * 0.5, e2[2] + 6e-4, r2 * 0.14, r2 * 0.7, 12e-4, rx);
+      };
+      knob(-0.235, -0.505, Z(-0.505), 0.013, 0.02, tilt);
+      knob(-0.27, -0.72, Z(-0.72), 0.011, 0.018, tilt);
+      knob(-0.2, -0.72, Z(-0.72), 0.011, 0.018, tilt);
+      for (const [x, r2] of [[-0.402, 0.01], [-0.194, 95e-4], [-0.1295, 85e-4], [0.119, 0.011], [0.402, 0.01]]) knob(x, -0.318, -0.607, r2, 0.018, 0);
+      kb.color(0.35, 0.35, 0.36);
+      kb.cyl([0.2125, -0.309, -0.607], [0.2125, -0.309, -0.59], 0.013, 0.013, 14);
+      for (const s of [-1, 1]) for (const [dx, dy] of [[-0.07, 0.012], [0.07, 0.012], [-0.02, 0.012], [0.02, 0.012], [-0.07, -0.016], [0.07, -0.016]]) knob(s * 0.6 + dx, -0.3 + dy, -0.609, Math.abs(dx) > 0.05 ? 0.01 : 5e-3, 0.012, 0);
+      plane(0.86, 0.0806, this.mcp.m, 0, -0.2925, -0.6088, 0);
+      const pd = new GB();
+      pd.color(...MID);
+      const sec = (z, y) => [[-0.235, -1.25, z], [-0.235, y, z], [0.235, y, z], [0.235, -1.25, z]];
+      pd.grid([sec(-0.66, -0.84), sec(-0.44, -0.775), sec(-0.43, -0.7), sec(-0.02, -0.7), sec(0.02, -0.735), sec(0.62, -0.735)]);
+      pd.quad(pd.v([-0.235, -1.25, 0.62]), pd.v([0.235, -1.25, 0.62]), pd.v([0.235, -0.735, 0.62]), pd.v([-0.235, -0.735, 0.62]));
+      add(pd.build(true));
+      const ct = panelTex(512, 640, (x, y) => {
+        const t = both(x, y);
+        for (const ox of [0, 256]) {
+          x.fillStyle = "#3b3b3c";
+          x.fillRect(ox + 6, 4, 244, 632);
+          x.fillStyle = "#050806";
+          x.fillRect(ox + 40, 26, 176, 140);
+          for (let i = 0; i < 6; i++) for (const q2 of [14, 222]) {
+            x.fillStyle = "#1d1d1e";
+            x.fillRect(ox + q2, 34 + i * 22, 20, 13);
+          }
+          const K = "INIT REF,RTE,CLB,CRZ,DES,,LEGS,DEP ARR,HOLD,PROG,,N1,FIX".split(",");
+          K.forEach((s, i) => {
+            const X = ox + 16 + i % 5 * 45, Y = 192 + Math.floor(i / 5) * 30;
+            x.fillStyle = "#1d1d1e";
+            x.fillRect(X, Y, 40, 23);
+            t(s, X + 20, Y + 12, 8);
+          });
+          "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").forEach((s, i) => {
+            const X = ox + 112 + i % 5 * 26, Y = 300 + Math.floor(i / 5) * 32;
+            x.fillStyle = "#1d1d1e";
+            x.fillRect(X, Y, 22, 25);
+            t(s, X + 11, Y + 13, 13);
+          });
+          "123456789.0+".split("").forEach((s, i) => {
+            const X = ox + 30 + i % 3 * 26, Y = 350 + Math.floor(i / 3) * 32;
+            x.fillStyle = "#1d1d1e";
+            x.beginPath();
+            x.arc(X, Y, 11, 0, 7);
+            x.fill();
+            t(s, X, Y, 12);
+          });
+        }
+      }, 5);
+      this.night.push(ct);
+      plane(0.46, 0.34, ct, 0, -0.792, -0.535, -1.15);
+      for (const s of [-1, 1]) plane(0.155, 0.0735, this.cdu.m, s * 0.115, -0.742, -0.648 + 0.03, -1.15).visible = true;
+      const at = panelTex(512, 656, (x, y) => {
+        const t = both(x, y);
+        const mod = (X, Y, w, h, n) => {
+          x.fillStyle = "#55534e";
+          x.fillRect(X, Y, w, h);
+          sub(x, X, Y, w, h);
+          if (n) t(n, X + w / 2, Y + 14, 11);
+        };
+        const led = (X, Y, w, s, c = "#ffb84a") => {
+          x.fillStyle = "#0a0808";
+          x.fillRect(X, Y, w, 24);
+          T(x, s, X + w / 2, Y + 13, 18, c, "center", 700);
+          T(y, s, X + w / 2, Y + 13, 18, "#fff", "center", 700);
+        };
+        mod(4, 4, 250, 96, "VHF COMM 1");
+        led(20, 34, 92, "121.300");
+        led(140, 34, 92, "118.600");
+        mod(258, 4, 250, 96, "VHF COMM 2");
+        led(276, 34, 92, "124.525");
+        led(396, 34, 92, "120.900");
+        mod(4, 104, 250, 96, "NAV 1");
+        led(20, 134, 92, "108.90");
+        led(140, 134, 92, "109.90");
+        mod(258, 104, 250, 96, "NAV 2");
+        led(276, 134, 92, "111.50");
+        led(396, 134, 92, "110.90");
+        mod(4, 204, 250, 130, "AUDIO CONTROL");
+        mod(258, 204, 250, 130, "AUDIO CONTROL");
+        for (const ox of [4, 258]) for (let i = 0; i < 12; i++) {
+          x.fillStyle = "#1a1a1b";
+          x.beginPath();
+          x.arc(ox + 26 + i % 6 * 40, 244 + Math.floor(i / 6) * 48, 12, 0, 7);
+          x.fill();
+        }
+        mod(130, 338, 252, 96, "ATC / TCAS");
+        led(200, 366, 110, "2541", "#7dffea");
+        mod(4, 338, 122, 96, "WXR");
+        mod(386, 338, 122, 96, "HF");
+        mod(80, 438, 352, 210, "RUDDER TRIM    AILERON");
+        for (let i = 0; i < 3; i++) {
+          x.fillStyle = "#1a1a1b";
+          x.beginPath();
+          x.arc(150 + i * 106, 540, 30, 0, 7);
+          x.fill();
+        }
+      }, 6);
+      this.night.push(at);
+      plane(0.462, 0.59, at, 0, -0.7335, 0.32, -Math.PI / 2);
+      const qt = panelTex(512, 448, (x, y) => {
+        const t = both(x, y);
+        x.fillStyle = "#3c3a37";
+        x.fillRect(0, 0, 512, 448);
+        for (const X of [206, 306]) {
+          x.fillStyle = "#0c0c0d";
+          x.fillRect(X - 9, 24, 18, 330);
+        }
+        for (const X of [110, 402]) {
+          x.fillStyle = "#0c0c0d";
+          x.fillRect(X - 7, 30, 14, 350);
+        }
+        ["0", "1", "5", "15", "30", "40"].forEach((s, i) => t(s, 444, 46 + i * 64, 21));
+        t("FLAP", 444, 420, 15);
+        t("DOWN", 66, 44, 13);
+        t("ARMED", 66, 90, 13);
+        t("FLIGHT", 64, 250, 12);
+        t("DETENT", 64, 266, 12);
+        t("UP", 66, 366, 13);
+        t("SPEED BRAKE", 84, 420, 13);
+        t("IDLE", 256, 372, 13);
+      }, 7);
+      this.night.push(qt);
+      plane(0.462, 0.41, qt, 0, -0.6985, -0.225, -Math.PI / 2);
+      kb.color(0.93, 0.93, 0.9);
+      for (const s of [-1, 1]) {
+        const ring = (r2, x0) => Array.from({ length: 28 }, (_, i) => [x0, -0.72 + Math.cos(i * 0.2244) * r2, -0.215 + Math.sin(i * 0.2244) * r2]);
+        kb.color(0.05, 0.05, 0.055);
+        kb.grid([ring(0.05, s * 0.245), ring(0.125, s * 0.245), ring(0.125, s * 0.275), ring(0.05, s * 0.275)], true);
+        kb.color(0.92, 0.92, 0.9);
+        kb.box(s * 0.26, -0.72 + 0.112, -0.19, 0.031, 0.02, 0.018);
+      }
+      add(kb.build(true), G2);
+      const lever = (x0, build, name) => {
+        const o = new Group();
+        o.position.set(x0, -0.86, -0.22);
+        const q2 = new GB();
+        build(q2);
+        add(q2.build(true), G2, o);
+        g.add(o);
+        o.name = name;
+        return o;
+      };
+      this.thr = [-1, 1].map((s) => lever(s * 0.047, (q2) => {
+        q2.color(0.62, 0.62, 0.61);
+        q2.box(0, 0.17, 0, 0.012, 0.3, 0.035);
+        q2.color(0.93, 0.93, 0.9);
+        q2.box(-s * 4e-3, 0.335, 0, 0.052, 0.045, 0.058);
+        q2.color(0.75, 0.75, 0.73);
+        q2.box(-s * 4e-3, 0.365, 6e-3, 0.046, 0.018, 0.045);
+        q2.color(0.1, 0.1, 0.11);
+        q2.box(-s * 4e-3, 0.3, -0.045, 0.032, 0.05, 0.02, 0.4);
+        q2.color(0.5, 0.06, 0.05);
+        q2.box(s * 0.024, 0.335, 0, 6e-3, 0.02, 0.02);
+      }, "thr"));
+      this.flapL = lever(0.1315, (q2) => {
+        q2.color(0.55, 0.55, 0.55);
+        q2.box(0, 0.15, 0, 9e-3, 0.26, 0.022);
+        q2.color(0.92, 0.92, 0.9);
+        q2.box(0, 0.29, 0, 0.034, 0.024, 0.07);
+        q2.color(0.2, 0.2, 0.2);
+        q2.box(0, 0.304, 0, 0.026, 6e-3, 0.058);
+      }, "flap");
+      this.sbL = lever(-0.1315, (q2) => {
+        q2.color(0.55, 0.55, 0.55);
+        q2.box(0, 0.15, 0, 9e-3, 0.26, 0.022);
+        q2.color(0.92, 0.92, 0.9);
+        q2.cyl([-0.02, 0.29, 0], [0.02, 0.29, 0], 0.017, 0.017, 12);
+      }, "sb");
+      this.startL = [-1, 1].map((s) => {
+        const o = lever(s * 0.047, (q2) => {
+          q2.color(0.55, 0.55, 0.55);
+          q2.box(0, 0.17, 0.17, 0.01, 0.06, 0.014);
+          q2.color(0.93, 0.93, 0.9);
+          q2.box(0, 0.205, 0.17, 0.03, 0.022, 0.03);
+        }, "cut");
+        return o;
+      });
+      this.gear = new Group();
+      this.gear.position.set(0.245, -0.665, -0.735);
+      {
+        const q2 = new GB();
+        q2.color(0.55, 0.55, 0.55);
+        q2.box(0, 0, 0.035, 0.012, 0.016, 0.075);
+        q2.color(0.93, 0.93, 0.91);
+        q2.cyl([-0.014, 0, 0.078], [0.014, 0, 0.078], 0.024, 0.024, 20);
+        q2.color(0.06, 0.06, 0.06);
+        q2.cyl([-0.0145, 0, 0.078], [0.0145, 0, 0.078], 0.011, 0.011, 14);
+        add(q2.build(true), G2, this.gear);
+      }
+      g.add(this.gear);
+      this.lampM = {};
+      const lamp = (n, x0, y0, w, h, col, txt2) => {
+        const c = canvas(128, Math.round(128 * h / w)), x = c.getContext("2d");
+        x.fillStyle = "#111";
+        x.fillRect(0, 0, 128, c.height);
+        T(x, txt2, 64, c.height / 2, 30 * (txt2.length > 5 ? 0.72 : 1), "#fff");
+        const m = new MeshStandardMaterial({ color: 789516, emissive: col, emissiveMap: ctex(c), emissiveIntensity: 0, roughness: 0.4 });
+        plane(w, h, m, x0, y0, Z(y0) - 6e-3, tilt);
+        this.lampM[n] = m;
+      };
+      lamp("gN", 0.245, -0.513, 0.04, 0.022, 3211072, "NOSE");
+      lamp("gL", 0.215, -0.542, 0.04, 0.022, 3211072, "LEFT");
+      lamp("gR", 0.275, -0.542, 0.04, 0.022, 3211072, "RIGHT");
+      lamp("ap", -0.26, -0.428, 0.042, 0.02, 4259664, "A/P");
+      lamp("at", -0.212, -0.428, 0.042, 0.02, 4259664, "A/T");
+      lamp("conf", 0.222, -0.428, 0.05, 0.02, 16724e3, "CONFIG");
+      lamp("sb", 0.28, -0.428, 0.05, 0.02, 16752672, "SPD BRK");
+      this.yoke = [-1, 1].map((s) => {
+        const col = new Group();
+        col.position.set(s * 0.53, -1.22, -0.52);
+        const q2 = new GB();
+        q2.color(0.1, 0.1, 0.11);
+        q2.cyl([0, 0, 0], [0, 0.66, 0.03], 0.032, 0.026, 12);
+        add(q2.build(), G2, col);
+        const w = new Group();
+        w.position.set(0, 0.675, 0.05);
+        const y = new GB();
+        y.color(0.075, 0.078, 0.085);
+        y.box(0, 0, 0, 0.15, 0.085, 0.05);
+        y.cyl([0, 0, -0.07], [0, 0, 0], 0.03, 0.03, 12);
+        for (const k of [-1, 1]) {
+          const pts = [[0.06, -0.01, 0], [0.125, 5e-3, 8e-3], [0.155, 0.045, 0.014], [0.158, 0.1, 0.012], [0.148, 0.145, 4e-3]];
+          for (let i = 0; i + 1 < pts.length; i++) y.cyl(pts[i].map((v, j2) => j2 ? v : v * k), pts[i + 1].map((v, j2) => j2 ? v : v * k), i ? 0.0165 : 0.018, i > 2 ? 0.0175 : 0.0165, 10);
+          y.color(0.5, 0.07, 0.05);
+          y.box(k * 0.15, 0.15, 0.012, 0.016, 0.012, 0.012);
+          y.color(0.8, 0.8, 0.78);
+          y.box(k * 0.136, 0.138, 0.018, 0.012, 0.02, 0.01);
+          y.color(0.075, 0.078, 0.085);
+        }
+        y.color(0.86, 0.86, 0.84);
+        y.box(0, 4e-3, 0.0265, 0.1, 0.052, 2e-3);
+        y.color(0.1, 0.22, 0.55);
+        y.box(0, 4e-3, 0.028, 0.062, 0.016, 1e-3);
+        add(y.build(true), G2, w);
+        col.add(w);
+        g.add(col);
+        return { col, w };
+      });
+      const ot = panelTex(1024, 1400, (x, y) => {
+        const t = both(x, y), r2 = rng(11);
+        const names = ["FLT CONTROL", "FUEL PUMPS", "GENERATOR", "WINDOW HEAT", "PROBE HEAT", "ENG ANTI-ICE", "HYDRAULICS", "AIR COND", "BLEED AIR", "PACK", "CABIN ALT", "EMER LIGHTS", "NO SMOKING", "FASTEN BELTS", "IRS", "YAW DAMPER", "CROSS FEED", "GRD POWER", "APU GEN", "STANDBY PWR", "RECALL", "WIPER", "DOME LIGHT", "EQUIP COOL", "CARGO FIRE"];
+        for (let i = 0; i < 25; i++) {
+          const X = 8 + i % 5 * 203, Y = 8 + Math.floor(i / 5) * 246;
+          x.fillStyle = "#615e58";
+          x.fillRect(X, Y, 196, 238);
+          sub(x, X, Y, 196, 238);
+          t(names[i], X + 98, Y + 18, 15);
+          for (let k = 0; k < 6; k++) {
+            const a = X + 36 + k % 3 * 62, c = Y + 76 + Math.floor(k / 3) * 92;
+            t(r2.pick(["ON", "AUTO", "NORM", "OPEN"]), a, c - 32, 12);
+            t(r2.pick(["OFF", "CLOSE", "OVRD"]), a, c + 34, 12);
+          }
+          if (r2() < 0.5) {
+            x.fillStyle = "#0b0b0b";
+            x.fillRect(X + 60, Y + 204, 76, 24);
+            T(x, r2.pick(["24.1", "28.0", "400", "115", "21\xB0C"]), X + 98, Y + 217, 19, "#ffdb8a");
+            T(y, "28.0", X + 98, Y + 217, 19, "#fff");
+          }
+        }
+        t("LANDING LIGHTS      TAXI      ENGINE START      LOGO   POSITION   ANTI-COLLISION   WING   WHEEL WELL", 512, 1250, 15);
+        sub(x, 8, 1236, 1008, 156);
+      }, 9);
+      this.night.push(ot);
+      const oh = new Group();
+      oh.position.set(0, 0.515, -0.36);
+      oh.rotation.x = Math.PI / 2 - 0.3;
+      g.add(oh);
+      plane(0.62, 0.848, ot, 0, 0, 0, 0, 0, oh);
+      const ob = new GB();
+      ob.color(...LT);
+      ob.box(0, 0, -0.03, 0.66, 0.89, 0.055);
+      const r = rng(4);
+      for (let i = 0; i < 25; i++) for (let k = 0; k < 6; k++) {
+        const X = (8 + i % 5 * 203 + 36 + k % 3 * 62 - 512) / 1651, Y = (700 - (8 + Math.floor(i / 5) * 246 + 76 + Math.floor(k / 3) * 92)) / 1651;
+        if (r() < 0.7) {
+          ob.color(0.16, 0.16, 0.165);
+          ob.cyl([X, Y, 0], [X, Y, 6e-3], 75e-4, 75e-4, 8);
+          ob.color(0.88, 0.88, 0.86);
+          ob.cyl([X, Y, 4e-3], [X, Y + (r() < 0.75 ? 8e-3 : -8e-3), 0.024], 28e-4, 38e-4, 6);
+        } else {
+          ob.color(0.09, 0.09, 0.095);
+          ob.cyl([X, Y, 0], [X, Y, 0.018], 0.012, 0.01, 12);
+          ob.color(0.9, 0.9, 0.88);
+          ob.box(X, Y + 4e-3, 0.0185, 2e-3, 0.01, 1e-3);
+        }
+      }
+      for (let i = 0; i < 12; i++) {
+        const X = -0.27 + i * 0.049, Y = (700 - 1318) / 1651;
+        ob.color(0.88, 0.88, 0.86);
+        ob.cyl([X, Y, 0], [X, Y + 9e-3, 0.026], 3e-3, 42e-4, 6);
+      }
+      add(ob.build(true), G2, oh);
+      {
+        const q2 = new GB();
+        q2.color(0.05, 0.05, 0.055);
+        q2.box(0, 0.335, -0.965, 0.075, 0.055, 0.05);
+        q2.color(0.8, 0.8, 0.78);
+        q2.box(0, 0.333, -0.939, 0.05, 0.02, 2e-3);
+        for (const s of [-1, 1]) {
+          q2.color(0.04, 0.05, 0.045);
+          q2.box(s * 0.36, 0.405, -0.8, 0.34, 6e-3, 0.15, 0.5, -s * 0.2);
+          q2.color(0.12, 0.12, 0.13);
+          q2.cyl([s * 1.06, -0.2, -0.28], [s * 1.02, -0.15, -0.1], 0.012, 0.012, 8);
+        }
+        q2.color(0.09, 0.1, 0.14);
+        for (const s of [-1, 1]) {
+          q2.box(s * 0.53, -0.62, 0.42, 0.5, 0.12, 0.5);
+          q2.box(s * 0.53, -0.25, 0.7, 0.48, 0.74, 0.12, -0.12);
+          q2.box(s * 0.53, 0.2, 0.74, 0.26, 0.22, 0.09, -0.12);
+        }
+        add(q2.build(true));
+      }
+      this.t = 0;
+      this.fr = 0;
+      this.a = { p: 0, r: 0, thr: [0, 0], flap: 0, gear: 1, sb: 0 };
+      const hot = (name, x0, y0, z0, w, h, d, tip) => {
+        const m = new Mesh(new BoxGeometry(w, h, d), new MeshBasicMaterial({ visible: false }));
+        m.position.set(x0, y0, z0);
+        m.userData = { act: name, tip };
+        g.add(m);
+        this.hot.push(m);
+      };
+      hot("gear", 0.245, -0.665, -0.66, 0.09, 0.14, 0.1, "Landing gear");
+      hot("flapDn", 0.135, -0.58, -0.12, 0.07, 0.12, 0.17, "Flaps down");
+      hot("flapUp", 0.135, -0.58, -0.31, 0.07, 0.12, 0.17, "Flaps up");
+      hot("ap", 0.3, -0.3, -0.6, 0.06, 0.05, 0.03, "Autopilot CMD A");
+      hot("spoiler", -0.135, -0.58, -0.22, 0.07, 0.12, 0.34, "Speed brake");
+      hot("spdUp", -0.215, -0.3, -0.6, 0.05, 0.05, 0.03, "Speed select");
+      hot("hdgUp", -0.1, -0.3, -0.6, 0.06, 0.05, 0.03, "Heading select");
+      hot("altUp", 0.06, -0.3, -0.6, 0.08, 0.05, 0.03, "Altitude select");
+      hot("lights", 0, 0.31, -0.55, 0.5, 0.08, 0.1, "Exterior lights");
+    }
+    /** d: instrument data, c: {pitch,roll,yaw,thr,spoiler}, night 0-1 */
+    update(d, c, night, sun, dt) {
+      const a = this.a, f = this.fr++;
+      a.p = damp(a.p, c.pitch, 9, dt);
+      a.r = damp(a.r, c.roll, 9, dt);
+      for (const y of this.yoke) {
+        y.col.rotation.x = a.p * 0.17;
+        y.w.rotation.z = -a.r * 1.25;
+      }
+      for (let i = 0; i < 2; i++) {
+        a.thr[i] = damp(a.thr[i], c.thr, 7, dt);
+        this.thr[i].rotation.x = lerp2(0.42, -0.42, a.thr[i]);
+        this.startL[i].rotation.x = d.n1[i] > 0.1 ? 0 : 0.12;
+      }
+      a.flap = damp(a.flap, d.flapIdx / 5, 7, dt);
+      this.flapL.rotation.x = lerp2(-0.46, 0.46, a.flap);
+      a.sb = damp(a.sb, c.spoiler, 7, dt);
+      this.sbL.rotation.x = lerp2(-0.46, 0.4, a.sb);
+      a.gear = damp(a.gear, c.gear ? 1 : 0, 8, dt);
+      this.gear.position.y = lerp2(-0.612, -0.718, a.gear);
+      const up = (s, fn) => {
+        fn(s.x, d);
+        s.t.needsUpdate = true;
+      };
+      if (f % 2 === 0) up(this.pfd, drawPFD);
+      if (f % 4 === 1) up(this.nd, drawND);
+      if (f % 4 === 3) up(this.eng, drawEICAS);
+      if (f % 12 === 5) {
+        up(this.mcp, drawMCP);
+      }
+      if (f % 30 === 7) up(this.cdu, drawCDU);
+      if (f % 60 === 9) {
+        const x = this.sys.x;
+        x.fillStyle = "#05070a";
+        x.fillRect(0, 0, 512, 512);
+        T(x, "N2", 256, 60, 26, "#38e6ff");
+        T(x, (d.n1[0] * 52 + 48 * Math.min(1, d.n1[0] * 5)).toFixed(1), 130, 60, 34, "#fff");
+        T(x, (d.n1[1] * 52 + 48 * Math.min(1, d.n1[1] * 5)).toFixed(1), 382, 60, 34, "#fff");
+        [["OIL PRESS", 44, 46], ["OIL TEMP", 88, 90], ["OIL QTY %", 76, 78], ["VIB", 0.4, 0.5], ["HYD PRESS", 3e3, 3010]].forEach(([n, p, q2], i) => {
+          T(x, n, 256, 140 + i * 74, 24, "#38e6ff");
+          T(x, p, 130, 140 + i * 74, 30, "#fff");
+          T(x, q2, 382, 140 + i * 74, 30, "#fff");
+        });
+        this.sys.t.needsUpdate = true;
+      }
+      if (f % 4 === 2) {
+        const s = this.isfd, x = s.x;
+        x.save();
+        x.fillStyle = "#05070a";
+        x.fillRect(0, 0, 128, 128);
+        x.beginPath();
+        x.rect(28, 14, 66, 96);
+        x.clip();
+        x.translate(61, 62);
+        x.rotate(-d.roll * Math.PI / 180);
+        x.translate(0, d.pitch * 1.7);
+        x.fillStyle = "#3f9bea";
+        x.fillRect(-120, -200, 240, 200);
+        x.fillStyle = "#8a5a24";
+        x.fillRect(-120, 0, 240, 200);
+        x.fillStyle = "#fff";
+        x.fillRect(-120, -0.8, 240, 1.6);
+        x.restore();
+        T(x, Math.round(d.ias), 14, 62, 13, "#fff");
+        T(x, Math.round(d.alt / 20) * 20, 110, 62, 12, "#fff");
+        x.fillStyle = "#ffd21a";
+        x.fillRect(44, 61, 12, 3);
+        x.fillRect(66, 61, 12, 3);
+        s.t.needsUpdate = true;
+      }
+      const E = this.emi = 0.62;
+      for (const s of [this.pfd, this.nd, this.eng, this.sys, this.isfd, this.cdu]) s.m.emissiveIntensity = lerp2(1.15, 0.2, night) * E;
+      this.mcp.m.emissiveIntensity = lerp2(0.5, 0.07, night);
+      for (const m of this.night) m.emissiveIntensity = night * 0.085;
+      const L3 = this.lampM, k = lerp2(2, 0.35, night), gp = d.gearPos;
+      const lg = gp > 0.98 ? 3211072 : 16723992;
+      for (const n of ["gN", "gL", "gR"]) {
+        L3[n].emissive.setHex(lg);
+        L3[n].emissiveIntensity = gp > 0.02 ? k : 0;
+      }
+      L3.ap.emissiveIntensity = d.ap ? k : 0;
+      L3.at.emissiveIntensity = d.ap ? k : 0;
+      L3.conf.emissiveIntensity = d.warnCfg ? k : 0;
+      L3.sb.emissiveIntensity = c.spoiler > 0.1 ? k : 0;
+    }
+  };
+
   // src/world/weather.js
   var WEATHER = {
     clear: { name: "Clear", vis: 105e3, mie: 0.5, cover: 0, base: 1500, top: 2300, density: 1, overcast: 0, dark: 0, cirrus: 0.5, rain: 0, wind: 7, windDir: 250, turb: 0.1, storm: 0 },
@@ -34407,21 +35886,21 @@ void main(){ vec4 w=modelMatrix*vec4(position,1.); vec3 rel=cameraPosition-w.xyz
   };
 
   // src/main.js
-  var T = (n, f) => {
+  var T2 = (n, f) => {
     const t = performance.now();
     const r = f();
     console.log(n, (performance.now() - t).toFixed(0));
     return r;
   };
-  T("geo", () => buildGeo());
+  T2("geo", () => buildGeo());
   var q = QUALITY[new URLSearchParams(location.search).get("q") || "high"];
-  var gt = T("tiles", () => {
+  var gt = T2("tiles", () => {
     const g = makeGroundTiles(1024);
     let r;
     while (!(r = g.next()).done) ;
     return r.value;
   });
-  var e = T("engine", () => new Engine(document.getElementById("gl"), q));
+  var e = T2("engine", () => new Engine(document.getElementById("gl"), q));
   var mat2 = makeTerrainMaterial(gt.texture);
   var ter = new Terrain(e.scene, mat2, q);
   var wat = new Water(e.scene);
@@ -34433,13 +35912,13 @@ void main(){ vec4 w=modelMatrix*vec4(position,1.); vec3 rel=cameraPosition-w.xyz
     c.position.set(x, y, z);
     c.rotation.order = "YXZ";
     c.rotation.set(pitch * Math.PI / 180, -hdg * Math.PI / 180, 0);
-    T("terrain", () => {
+    T2("terrain", () => {
       for (let i = 0; i < 12; i++) ter.update(c.position, 1e3);
     });
-    T("autogen", () => ag.update(c.position, 1e9));
+    T2("autogen", () => ag.update(c.position, 1e9));
     const w = WEATHER[wx];
     wat.update(c.position, 10, { night: 0, ...e.sky }, w);
-    T("render", () => {
+    T2("render", () => {
       e.forceFar = true;
       e.render(10, hours, w, 0.016);
       e.forceFar = false;
@@ -34450,9 +35929,9 @@ void main(){ vec4 w=modelMatrix*vec4(position,1.); vec3 rel=cameraPosition-w.xyz
   };
   for (const k in AIRPORTS) {
     buildTaxiGraph(AIRPORTS[k]);
-    T("airport " + k, () => buildAirport(AIRPORTS[k], e.scene, q));
+    T2("airport " + k, () => buildAirport(AIRPORTS[k], e.scene, q));
   }
-  var j = T("jet", () => new PlayerJet());
+  var j = T2("jet", () => new PlayerJet());
   e.scene.add(j.group);
   window.J = j;
   j.s = { flapPos: 0, spoilerPos: 0, inRoll: 0, inPitch: 0, inYaw: 0, gearPos: 1, n1: [0.2, 0.2], onGround: true };
@@ -34500,6 +35979,37 @@ void main(){ vec4 w=modelMatrix*vec4(position,1.); vec3 rel=cameraPosition-w.xyz
     e.forceFar = false;
     for (let i = 0; i < 3; i++) e.render(10, hours, w, 0.016);
     return JSON.stringify(e.r.info.render);
+  };
+  var ck = T2("cockpit", () => new Cockpit(e.ckScene));
+  window.CK = ck;
+  window.pit = (yaw, pit2, hours, wx, fov2 = 62, alt = 900, over = {}) => {
+    const d = { ias: 212, gs: 236, tas: 230, mach: 0.36, alt: 3120, ra: 2400, vs: -640, pitch: 1.8, roll: -8, hdg: 262, trk: 259, slip: 0, selSpd: 210, selAlt: 3e3, selHdg: 275, fma: ["MCP SPD", "LNAV", "VNAV PTH"], ap: true, fd: { p: 2.4, r: -6 }, ils: { loc: 0.7, gs: -0.4, gsOk: true, id: "IDE", crs: 275, dme: 9.4 }, vmax: 230, vmin: 128, bugs: [["5", 176], ["1", 190]], n1: [0.56, 0.555], egt: [520, 526], ff: [1.02, 1.04], thr: 0.58, fuel: 5200, gearPos: 1, flaps: 5, flapIdx: 2, flapSel: 5, alerts: [["AUTOBRAKE 2", 3], ["SEATBELTS ON", 0]], x: 0, n: 0, range: 20, airports: [{ id: "EIDW", x: -9e3, n: -2e3 }], runways: [], route: [{ x: 4e3, n: 2e3, name: "LAPMO" }, { x: -6e3, n: -600, name: "FI28L", act: true }, { x: -12e3, n: -2e3, name: "RW28L" }], traffic: [{ x: -5e3, n: 9e3, alt: 5200 }], wind: [260, 14], next: { name: "FI28L", eta: "1042.3z", nm: 4.2 }, vdev: 80, mcp: { spd: 210, hdg: 275, alt: 3e3, vs: -700, mode: "NAV" }, crs: 275, cdu: [["ACT RTE LEGS", "1/2", "w"], ["LAPMO", "220/5000", "g"], ["FI28L", "180/3000", "m"], ["RW28L", "142/0262", "g"]], ...over };
+    for (let i = 0; i < 61; i++) ck.update(d, { pitch: 0.1, roll: -0.2, thr: 0.55, spoiler: 0, gear: 1 }, e.sky.night, null, 0.05);
+    const c = e.cam;
+    c.position.set(-2e3, alt, 3e3);
+    c.rotation.order = "YXZ";
+    const R = Math.PI / 180;
+    const q2 = new Quaternion().setFromEuler(new Euler(1.8 * R, -262 * R, 8 * R, "YXZ")), h = new Quaternion().setFromEuler(new Euler(pit2 * R, -yaw * R, 0, "YXZ"));
+    c.quaternion.copy(q2).multiply(h);
+    c.fov = fov2;
+    c.updateProjectionMatrix();
+    e.ckCam.position.set(-0.53, 0, 0);
+    e.ckCam.quaternion.copy(h);
+    e.cockpitOn = true;
+    for (let i = 0; i < 12; i++) ter.update(c.position, 1e3);
+    ag.update(c.position, 1e9);
+    const w = WEATHER[wx];
+    const L3 = e.sky.lightDir;
+    e.render(10, hours, w, 0.016);
+    const l = L3.clone().applyQuaternion(q2.clone().invert());
+    e.ckSun.position.copy(l).multiplyScalar(6);
+    e.forceFar = true;
+    for (let i = 0; i < 4; i++) {
+      e.render(10, hours, w, 0.016);
+      e.forceFar = false;
+    }
+    e.cockpitOn = false;
+    return "ok";
   };
   window.ap = (k, en, h, n2, te, tn, th, hours, wx, fov2 = 55) => {
     const A = AIRPORTS[k], a = A.toWorld(en, n2), b = A.toWorld(te, tn);

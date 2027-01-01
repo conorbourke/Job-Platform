@@ -1,5 +1,6 @@
 // Procedural airliners: a detailed, animated 737-800 for the player and lighter merged versions for traffic.
 import * as THREE from 'three';
+import { bindAtmo } from '../world/atmosphere.js';
 import { GB, section, wingPiece } from './geom.js';
 import { AIRLINES, paintFuselage, paintFin } from './livery.js';
 import { clamp, lerp, rng, damp } from '../core/math.js';
@@ -54,7 +55,10 @@ function wings(g, T, o) { const st = wing(T), hi = o.hi, col = WG;
 
 const cache = new Map();
 const cached = (k, f) => { if (!cache.has(k)) cache.set(k, f()); return cache.get(k); };
-let sharedMat; export const metalMat = () => sharedMat || (sharedMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .38, metalness: .12, side: THREE.DoubleSide }));
+let sharedMat; export const metalMat = () => sharedMat || (sharedMat = weather(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .36, metalness: .12, side: THREE.DoubleSide })));
+/** skin joints, rivet lines and grime in aircraft space */
+function weather(m) { m.onBeforeCompile = (s) => { bindAtmo(s); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAP; varying vec3 vAN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAP=position; vAN=normal;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vAP; varying vec3 vAN;').replace('#include <color_fragment>', `#include <color_fragment>
+  { float up=step(.75,abs(vAN.y)); vec2 g=vec2(vAP.x/1.37,(vAP.z-abs(vAP.x)*.42)/.92); vec2 w=fwidth(g); vec2 f=abs(fract(g)-.5); vec2 l=smoothstep(.5-.006-w,vec2(.5),f); float k=max(l.x,l.y)*up*(1.-smoothstep(.1,.45,max(w.x,w.y))); diffuseColor.rgb*=1.-.38*k; float n=texture2D(uNoise,vAP.xz/vec2(1.9,7.)).a; diffuseColor.rgb*=mix(1.,.80+.28*n,.75*up); }`); }; return m; }
 
 /** Traffic aircraft: 4 draw calls */
 export function buildTraffic(type, code, reg) {
@@ -72,16 +76,16 @@ export function lightSpots(T) { const W = wing(T)(17 * T.sp), x = 17.45 * T.sp, 
 export class PlayerJet {
   constructor() {
     const T = (this.T = TYPES.B738), code = 'RYR', g0 = (this.group = new THREE.Group()); this.body = new THREE.Group(); g0.add(this.body); const B = this.body;
-    const p = paintFuselage(code, true, 'EI-EMK'); this.fusMat = new THREE.MeshPhysicalMaterial({ map: p.map, emissiveMap: p.emissive, emissive: 0xffffff, emissiveIntensity: 0, roughnessMap: p.rough, roughness: 1, metalness: .04, clearcoat: .8, clearcoatRoughness: .12 }); const finMat = new THREE.MeshPhysicalMaterial({ map: paintFin(code, true), roughness: .3, clearcoat: .7, clearcoatRoughness: .15, side: THREE.DoubleSide }); const M = metalMat();
+    const p = paintFuselage(code, true, 'EI-EMK'); this.fusMat = new THREE.MeshPhysicalMaterial({ bumpMap: p.bump, bumpScale: .7, map: p.map, emissiveMap: p.emissive, emissive: 0xffffff, emissiveIntensity: 0, roughnessMap: p.rough, roughness: 1, metalness: .04, clearcoat: .8, clearcoatRoughness: .12 }); const finMat = new THREE.MeshPhysicalMaterial({ map: paintFin(code, true), roughness: .3, clearcoat: .7, clearcoatRoughness: .15, side: THREE.DoubleSide }); const M = metalMat();
     const add = (geo, mat, parent = B) => { const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; parent.add(m); return m; };
     add(fuselage(T, 96, 56), this.fusMat); add(finGeo(T, true).build(), finMat);
     const g = new GB(); wings(g, T, { hi: true, code }); const nac = [];
     // belly fairing
     { const rows = []; for (let i = 0; i <= 18; i++) { const t = i / 18, z = lerp(-7.2, 5.2, t), w = Math.sin(Math.PI * t) ** .55; rows.push(Array.from({ length: 13 }, (_, j) => { const u = j / 6 - 1; return [u * 2.02 * (.72 + .28 * w), -1.18 - w * 1.02 * Math.sqrt(Math.max(0, 1 - Math.abs(u) ** 3.2)) + (1 - w) * .1, z]; })); } g.color(.04, .18, .5); g.grid(rows, false, true); }
     for (const s of [-1, 1]) { g.color(.86, .87, .89); wingPiece(g, stab(T), 0, 7.17, 0, .70, { side: s, span: 4, chord: 10, camber: 0 }); nac.push(nacelle(g, T, s, true, AIRLINES[code].eng)); // flap track fairings
-      g.color(.78, .80, .82); for (const x of [3.9, 7.6, 10.3]) { const W = wing(T)(x), z = W.le + W.chord * .58, rows = []; for (let i = 0; i <= 7; i++) { const t = i / 7, r = .17 * Math.sin(Math.PI * Math.min(1, t * 1.05 + .02)) ** .6; rows.push(Array.from({ length: 8 }, (_, j) => [s * x + Math.cos(j * .785) * r * .7, W.y - .30 - W.chord * .012 + Math.sin(j * .785) * r - t * .06, z + t * 2.5])); } g.grid(rows, true, false); } }
+      g.color(.78, .80, .82); for (const x of [3.9, 7.6, 10.3]) { const W = wing(T)(x), fl = W.chord * .62, z = W.le + W.chord * .50, rows = []; for (let i = 0; i <= 7; i++) { const t = i / 7, r = .17 * Math.sin(Math.PI * Math.min(1, t * 1.05 + .02)) ** .6; rows.push(Array.from({ length: 8 }, (_, j) => [s * x + Math.cos(j * .785) * r * .7, W.y - W.t * W.chord * .30 + .02 + Math.sin(j * .785) * r * 1.15 - t * .05, z + t * fl])); } g.grid(rows, true, false); } }
     // antennas, wipers, APU exhaust, pitots
-    g.color(.9, .9, .92); g.box(0, 2.25, -6, .05, .42, .5, -.35); g.box(0, 2.25, 4, .05, .42, .5, -.35); g.box(0, -2.2, -8, .04, .35, .4, .35); g.color(.12, .12, .13); g.cyl([0, 1.16, 20.7], [0, 1.15, 21.02], .16, .15, 12); for (const s of [-1, 1]) { g.color(.7, .7, .72); g.cyl([s * 1.5, .25, -16.4], [s * 1.62, .2, -16.75], .025, .02, 6); g.color(.05, .05, .05); g.box(s * .36, .93, -16.06, .03, .04, .62, .9, s * .2, 0); }
+    g.color(.9, .9, .92); for (const [y, z, h] of [[1.99, -6, .34], [1.99, 3.5, .34], [-1.97, -8.5, -.28]]) { const q = (yy, z0, z1, w) => [[-w, yy, z0], [-w, yy, z1], [w, yy, z1], [w, yy, z0]]; g.grid([q(y, z, z + .46, .03), q(y + h, z + .26, z + .46, .012)], true, h < 0); g.fan(q(y + h, z + .26, z + .46, .012), h > 0); } { const rows = []; for (let i = 0; i <= 6; i++) { const t = i / 6; rows.push(Array.from({ length: 7 }, (_, j) => { const a = j / 6 * Math.PI, k = Math.sin(Math.PI * t) ** .5; return [Math.cos(a) * .42 * k, 1.97 + Math.sin(a) * .22 * k, 5.6 + t * 1.9]; })); } g.grid(rows, false, true); } g.color(.12, .12, .13); g.cyl([0, 1.16, 20.7], [0, 1.15, 21.02], .16, .15, 12); for (const s of [-1, 1]) { g.color(.7, .7, .72); g.cyl([s * 1.5, .25, -16.4], [s * 1.62, .2, -16.75], .025, .02, 6); g.color(.05, .05, .05); g.box(s * .36, .93, -16.06, .03, .04, .62, .9, s * .2, 0); }
     add(g.build(), M);
     // control surfaces -----------------------------------------------------------
     this.surf = {}; const mk = (name, st, x0, x1, c0, c1, side, colr, opt = {}) => { const a = st(x0), b = st(x1), V = (S, x) => new THREE.Vector3(opt.vertical ? 0 : side * x, S.y, S.le + S.chord * c0), pa = V(a, x0), pb = V(b, x1), q = new GB(); q.color(...colr); wingPiece(q, st, x0, x1, c0, c1, { side, span: opt.span || 4, chord: 6, org: [pa.x, pa.y, pa.z], vertical: opt.vertical, camber: opt.camber ?? 1, uv: opt.uv }); const piv = new THREE.Group(); piv.position.copy(pa); add(q.build(), opt.mat || M, piv); B.add(piv); this.surf[name] = { o: piv, axis: pb.clone().sub(pa).normalize().multiplyScalar(opt.vertical ? 1 : side), base: pa.clone() }; };

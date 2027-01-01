@@ -22,7 +22,7 @@ export function makeTerrainMaterial(ground, tex) {
       { vec2 p=vec2(vW.x,-vW.z); vec2 nuv=p/${WARP_SCALE.toFixed(1)}; vec4 wn=textureLod(uNoise,nuv,0.); vec2 wp=p+(wn.rg-.5)*${WARP_AMP.toFixed(1)}; vec2 cuv=(wp-vec2(${BX}.,${BN}.))/${CELL}.; vec2 csz=vec2(${W}.,${H}.);
         vec4 ci=texelFetch(tCls,ivec2(clamp(floor(cuv),vec2(0.),csz-1.)),0); float layer=floor(ci.r*255.+.5);
         vec2 guv=p/${TILE}.; vec4 g=texture(tGround,vec3(guv,layer)); float dist=length(vAtmoRel); float fw=max(fwidth(p.x),fwidth(p.y));
-        vec3 alb=g.rgb; gGlow=g.a; gRough=.95; gWater=0.; gBump=vec3(0.);
+        vec3 alb=g.rgb; gGlow=g.a; if(layer>5.5&&layer<11.5) alb*=vec3(1.42,1.30,1.14); gRough=.95; gWater=0.; gBump=vec3(0.);
         float mac=texture2D(uNoise,p/5300.).r, mac2=texture2D(uNoise,p/890.).a; alb*=mix(.68,1.08,mac)*mix(.88,1.10,mac2); alb=mix(alb,alb*vec3(1.10,1.02,.86),smoothstep(.45,.8,texture2D(uNoise,p/9100.+.4).g)*.7);
         // close-up grass and grit
         float soil=smoothstep(-.005,.03,alb.r-alb.g); float dv0,dv1=1.; vec2 n0,n1=vec2(0.); dv0=detail(p,0.,dist,n0); if(soil>.01) dv1=detail(p,1.,dist,n1); alb*=mix(dv0,dv1,soil); gDN=mix(n0,n1,soil)*.75; alb=mix(alb,alb*vec3(1.25,1.06,.62),smoothstep(.95,1.5,dv0)*(1.-soil)*.35);

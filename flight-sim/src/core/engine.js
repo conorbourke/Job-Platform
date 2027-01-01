@@ -36,7 +36,7 @@ export class Engine {
     r.setRenderTarget(this.post.scene); r.clear(); r.render(this.scene, cam);
     if (this.q.ao) this.post.ao(cam);
     const useCl = wx.cover > .02; if (useCl) this.clouds.render(r, cam, this.post.scene.depthTexture, s, wx, time, this.rev, this.flash);
-    if (this.cockpitOn) { const k = this.ckCam; k.fov = cam.fov; k.updateProjectionMatrix(); r.setRenderTarget(this.post.cockpit); r.setClearColor(0, 0); r.clear(); r.render(this.ckScene, k); }
+    if (this.cockpitOn) { this.ckSun.color.copy(s.lightColor); this.ckSun.intensity = s.lightI * (this.ckShade ?? 1); this.ckAmb.intensity = .75 * (1 - s.night) + .02; this.ckScene.environmentIntensity = 1.15; const k = this.ckCam; k.fov = cam.fov; k.updateProjectionMatrix(); r.setRenderTarget(this.post.cockpit); r.setClearColor(0, 0); r.clear(); r.render(this.ckScene, k); }
     const p = this.v.copy(s.sunDir).multiplyScalar(1e5).add(cam.position).project(cam); const front = s.sunDir.dot(cam.getWorldDirection(new THREE.Vector3())) > 0; const vis = front && s.sunEl > -.01 ? (1 - wx.overcast) * (this.sunVis ?? 1) : 0;
     this.post.composite(useCl ? this.clouds.rt : null, { cockpit: this.cockpitOn, time, wet: this.wet, exposure: s.exposure * (this.expMul || 1), sun: this._s = (this._s || new THREE.Vector3()).set(p.x, p.y, vis), sunCol: s.sunColor, black: this.black });
   }
