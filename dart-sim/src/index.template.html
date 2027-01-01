@@ -8,6 +8,25 @@
 </head>
 <body>
 <div id="app"></div>
+<div id="hud" hidden>
+  <div id="top"><div id="strip"></div><div id="obj"><span id="objK">Next stop</span><b id="objN"></b><span id="objT"></span></div></div>
+  <div id="alerts"></div>
+  <div id="mapbox"><canvas id="map" width="640" height="460"></canvas><div id="mapcap"><div><small>Target</small><b id="tgN"></b></div><div id="tgD"></div></div><div id="gauge"><i id="gz"></i><i id="gm"></i><em id="gt"></em></div></div>
+  <div id="cue"></div>
+  <div id="speed"><canvas id="dial" width="440" height="440"></canvas></div>
+  <div id="work" hidden><header><b id="wkS"></b><span id="wkD"></span></header>
+    <div class="row"><span>Getting off</span><div class="bar off"><i id="bOff"></i></div><b id="nOff"></b></div>
+    <div class="row"><span>Getting on</span><div class="bar on"><i id="bOn"></i></div><b id="nOn"></b></div>
+    <footer><span id="wkP"></span><span id="wkT"></span></footer><div class="time"><i id="bT"></i></div></div>
+  <div id="sig"><i></i><i></i><i></i><i></i><span></span></div>
+  <div id="keys"></div>
+  <div id="clock"></div>
+  <div id="touch" hidden><div class="l"><button data-k="brake">Brake</button></div><div class="m"><button data-k="doors">Doors</button><button data-k="horn">Horn</button><button data-k="cam">View</button><button data-k="pause">Menu</button></div><div class="r"><button data-k="go">Power</button></div></div>
+</div>
+<div id="bigmap" hidden><canvas id="bm"></canvas><p>Press M to go back to driving</p></div>
+<div id="menu" hidden></div>
+<div id="load"><div><h1>DART Simulator</h1><p id="loadT">Preparing</p><div class="lb"><i id="loadB"></i></div></div></div>
+<div id="fade"></div>
 <script>/*JS*/</script>
 </body>
 </html>

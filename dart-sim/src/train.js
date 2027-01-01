@@ -96,7 +96,7 @@ function under(B, cab, L) {
   matte.c(0x121415); matte.box(-HL - 0.24, 1.0, -0.62, -HL + 0.1, 3.25, 0.62); metal.c(0x3a3e40); metal.box(-HL - 0.24, 0.72, -0.14, -HL + 0.4, 0.95, 0.14); if (!cab) { matte.box(HL - 0.1, 1.0, -0.62, HL + 0.24, 3.25, 0.62); metal.box(HL - 0.4, 0.72, -0.14, HL + 0.24, 0.95, 0.14); }
   // roof equipment
   const roofBox = (x0, x1, hw, h, c) => { paint.c(c); paint.box(x0, 3.66, -hw, x1, 3.76 + h, hw, 0b11111); matte.c(0x2a2e30); for (let q = x0 + 0.15; q < x1 - 0.15; q += 0.22) matte.box(q, 3.77 + h, -hw + 0.1, q + 0.09, 3.785 + h, hw - 0.1, 16); };
-  roofBox(2.9, 5.3, 0.78, 0.2, 0x7b8385); roofBox(-5.3, -2.9, 0.78, 0.2, 0x7b8385); paint.c(0x5e6668); for (let x = -8.5; x < (cab ? 7 : 8.6); x += 1.6) if (Math.abs(x) < 2.6 || Math.abs(x) > 5.5) paint.box(x, 3.62, -1.0, x + 0.05, 3.765, 1.0, 0b11111);
+  roofBox(2.9, 5.3, 0.78, 0.2, 0x7b8385); roofBox(-5.3, -2.9, 0.78, 0.2, 0x7b8385);
 }
 function panto(B) {
   const { metal, matte } = B, x = 0; matte.c(0x7a2f22); for (const a of [-0.7, 0.7]) for (const z of [-0.5, 0.5]) { for (let k = 0; k < 4; k++) matte.cyl(x + a, 3.78 + k * 0.07, z, 0.075, 3.82 + k * 0.07, 0.05, 10); }

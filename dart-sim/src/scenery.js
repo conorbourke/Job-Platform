@@ -12,7 +12,7 @@ import { CUT } from './textures.js';
 
 export const CH = 200;
 const AL = (x) => (x < 0 ? -1 : 1);
-const PAVED = new Set(['city', 'docks', 'terrace', 'town', 'industrial', 'harbour', 'stadium', 'airport']);
+const PAVED = new Set(['city', 'docks', 'industrial']), TIGHT = new Set(['city', 'docks', 'terrace', 'town', 'industrial']);
 
 // ------------------------------------------------------------------ street plans (lateral distances in metres)
 export const PLAN = {
@@ -101,13 +101,13 @@ export class Chunk {
       for (let k = 0; k < n; k++) {
         const sa = s0 + k * step, sb = Math.min(s1, sa + step), info = P.zoneAt((sa + sb) / 2)[side < 0 ? 'L' : 'R'], type = info[0], lu = info[2], lm = Math.min(lim(P, sa, side), lim(P, sb, side));
         crossSection(P, sb, side, D1, H1);
-        const water = type === 'bridge', under = type === 'via', ground = PAVED.has(lu) ? (lu === 'city' || lu === 'harbour' ? 'paving' : 'asphalt') : lu === 'fields' ? 'farm' : 'grass';
+        const water = type === 'bridge', under = type === 'via', ground = PAVED.has(lu) ? (lu === 'city' ? 'paving' : 'asphalt') : lu === 'fields' ? 'farm' : 'grass';
         const wallL = hash2(P.ZI[Math.round(sa / DSTEP)], side + 3) < 0.55 ? 'granite' : 'brickbrown';
         let u = 0;
         for (let i = 0; i < NP - 1; i++) {
           let L = 'ballast', t = 0xffffff, ao = 1;
-          if (under) { L = i < 4 ? 'asphalt' : ground; t = 0xb8b4ae; ao = i < 3 ? 0.35 : i < 4 ? 0.7 : 1; }
-          else if (water) { L = 'gravel'; t = 0x8a8474; }
+          if (under) { L = i < 4 ? 'asphalt' : ground; if (i < 4) t = 0xb8b4ae; ao = i < 3 ? 0.35 : i < 4 ? 0.7 : 1; }
+          else if (water) { L = Math.min(H0[i], H1[i]) > 1.2 ? 'paving' : 'gravel'; t = L === 'paving' ? 0xe0dcd4 : 0x8a8474; }
           else if (i === 0) t = 0xf4ece2; else if (i === 1) t = 0xd8d0c6; else if (i === 2) { L = 'gravel'; t = 0xc8c0b4; }
           else if (type === 'wall') { if (i === 3) { L = wallL; ao = 0.85; } else if (i === 4) { L = 'concrete'; } else L = i < 6 ? 'grass' : ground; }
           else if (type === 'rock' || type === 'tunnel') L = i < 7 ? 'rock' : 'grass';
@@ -125,7 +125,7 @@ export class Chunk {
           else b.quad(q[1].x, H0[i + 1] + lift, q[1].z, q[0].x, H0[i] + lift, q[0].z, q[3].x, H1[i] + lift, q[3].z, q[2].x, H1[i + 1] + lift, q[2].z, uv[1], uv[2], uv[0], uv[3]);
           u += len;
           // dense grass: recorded as instances, drawn only close to the camera
-          if (L === 'grass' && i < 9 && lm > 12) { const area = len * step, cnt = Math.min(64, Math.round(area * (i < 7 ? 3.4 : 1.1))); for (let q2 = 0; q2 < cnt; q2++) { const t1 = R.next(), t2 = R.next(), ss = lerp(sa, sb, t1), dd = side * lerp(lerp(D0[i], D1[i], t1), lerp(D0[i + 1], D1[i + 1], t1), t2), hh = lerp(lerp(H0[i], H1[i], t1), lerp(H0[i + 1], H1[i + 1], t1), t2); const px = lerp(q[0].x, q[3].x, t1), pz = lerp(q[0].z, q[3].z, t1), qx = lerp(q[1].x, q[2].x, t1), qz = lerp(q[1].z, q[2].z, t1); const patch = noise2(ss * 0.13, dd * 0.21 + 40), wd = patch > 0.62 && R.chance(0.3); this.grass.push(lerp(px, qx, t2), hh - 0.05, lerp(pz, qz, t2), (wd ? 1.15 : 0.42 + patch * 0.75) * R.range(0.7, 1.25), wd ? CUT.weeds : CUT.tuft, R.range(0, 6.28), R.range(0.72, 1.12), R.range(0.86, 1.06)); } }
+          if (L === 'grass' && i < 9 && lm > 12) { const area = len * step, cnt = Math.min(64, Math.round(area * (i < 7 ? 3.4 : 1.1))); for (let q2 = 0; q2 < cnt; q2++) { const t1 = R.next(), t2 = R.next(), ss = lerp(sa, sb, t1), dd = side * lerp(lerp(D0[i], D1[i], t1), lerp(D0[i + 1], D1[i + 1], t1), t2), hh = lerp(lerp(H0[i], H1[i], t1), lerp(H0[i + 1], H1[i + 1], t1), t2); const px = lerp(q[0].x, q[3].x, t1), pz = lerp(q[0].z, q[3].z, t1), qx = lerp(q[1].x, q[2].x, t1), qz = lerp(q[1].z, q[2].z, t1); const patch = noise2(ss * 0.13, dd * 0.21 + 40), wd = patch > 0.62 && R.chance(0.3); this.grass.push(lerp(px, qx, t2), hh - 0.05, lerp(pz, qz, t2), (wd ? 1.15 : 0.42 + patch * 0.75) * R.range(0.7, 1.25), wd ? CUT.weeds : CUT.tuft, R.range(0, 6.28), R.range(0.96, 1.24), R.range(0.88, 1.05)); } }
         }
         // weeds creeping along the cess
         if (!under && !water && type !== 'tunnel' && R.chance(0.5)) { const ss = R.range(sa, sb), dd = R.range(4.9, 6.2), p = P.at(ss, side * dd, {}); this.grass.push(p.x, P.elev(ss) - 0.8, p.z, R.range(0.3, 0.7), R.chance(0.3) ? CUT.weeds : CUT.tuft, R.range(0, 6), R.range(0.7, 1), R.range(0.85, 1)); }
@@ -322,7 +322,7 @@ export class Chunk {
     for (const k of [0, 1]) { // driveways + boundary + back garden
       const x0 = k ? w - 4.4 : 0.1, x1 = x0 + 3.2; b.m(R.pick(['concrete', 'asphalt', 'paving']), 0xe0dcd4); b.top(x0, 0.2, x1, L + 0.3, 0.03); if (R.chance(0.62)) this.cars.push([...this.loc(b, (x0 + x1) / 2, 0.05, 2.9), Math.atan2(rz, rx) + Math.PI / 2, R.int(0, 99)]);
       const hx0 = k ? w / 2 + 0.1 : x1 + 0.2, hx1 = k ? x0 - 0.2 : w / 2 - 0.1; if (R.chance(0.6)) { b.m(R.pick(['dash', 'brickred', 'granite']), 0xffffff); b.box(hx0, -0.8, L, hx1, 0.75, L + 0.2, 0b11111); } if (R.chance(0.55)) { b.m('hedge', R.pick([0xffffff, 0xe0f0c8])); b.box(hx0, 0, L - 0.9, hx1, R.range(1, 1.7), L - 0.1, 0b11111); }
-      b.m('concrete', 0xd8d4ca); b.box(k ? w + 0.7 : -0.1, -1, -dep - 13, k ? w + 0.9 : 0.1, 1.75, -dep, 0b11111); if (k) b.box(w / 2 - 0.1, -1, -dep - 13, w / 2 + 0.1, 1.75, -dep, 0b11111);
+      b.m(R.chance(0.5) ? 'wood' : 'dash', R.pick([0xd8d4ca, 0xc8b898, 0xffffff])); b.box(k ? w + 0.7 : -0.1, -0.3, -dep - 9, k ? w + 0.82 : 0.06, 1.55, -dep, 0b11111); if (k) { b.box(w / 2 - 0.06, -0.3, -dep - 9, w / 2 + 0.06, 1.55, -dep, 0b11111); b.m('hedge'); b.box(0, -0.6, -dep - 9.5, w, 1.35, -dep - 8.9, 0b11111); }
       if (R.chance(0.45)) { b.m('wood', R.pick([0xffffff, 0xb0c0a0, 0x90a0b0])); const sx = k ? w - 3.4 : 0.6; b.box(sx, -0.5, -dep - 11, sx + 2.6, 2, -dep - 8.6, 0b1111); b.m('tarmacplat', 0x888888); b.gable(sx, -dep - 11, sx + 2.6, -dep - 8.6, 2, 0.6, 0.1, 'wood'); }
       if (R.chance(0.5)) { const p = this.loc(b, k ? w * 0.75 : w * 0.25, 0, -dep - R.range(5, 11)); this.trees.push([R.pick([SP.SYC, SP.ASH, SP.ASH, SP.CYP, SP.PALM, SP.BUSH]), p[0], p[1] - 0.2, p[2], R.range(0.45, 0.85), R.range(0, 6), R.range(0.8, 1.1), 1]); } if (R.chance(0.22)) { const p = this.loc(b, k ? w * 0.6 : w * 0.38, 0, 3.4); this.trees.push([R.pick([SP.PALM, SP.ASH, SP.BUSH]), p[0], p[1] - 0.1, p[2], R.range(0.5, 0.8), 1, 1, 1]); }
     }
@@ -335,7 +335,7 @@ export class Chunk {
     for (let s = a; s < e - 0.01; s += 10) {
       const f = Math.min(e, s + 10); if (!okc(s) || !okc(f)) continue; const ya = roadY(P, s, dc), yb = roadY(P, f, dc); b.m('asphalt', 0xe8e8ec, 0.28); this.strip(b, s, f, dc - hw, ya, yb, dc + hw, ya, yb, 0, 7);
       const jn = crossNear(P, (s + f) / 2, 8, ['over', 'level', 'under', 'side']); b.m('concrete', 0xd0ccc4, 0.25); for (const q of [-1, 1]) { if (jn) continue; const x0 = dc + q * hw, x1 = dc + q * (hw + 2); this.strip(b, s, f, x0, ya + 0.13, yb + 0.13, x1, ya + 0.14, yb + 0.14, 0, 2); this.strip(b, s, f, q > 0 ? x0 - 0.005 : x0, ya + (q > 0 ? -0.02 : 0.13), yb + (q > 0 ? -0.02 : 0.13), q > 0 ? x0 : x0 + 0.005, ya + (q > 0 ? 0.13 : -0.02), yb + (q > 0 ? 0.13 : -0.02), 0, 0.15); this.strip(b, s, f, x1 - 0.005, ya + (q > 0 ? 0.14 : -1), yb + (q > 0 ? 0.14 : -1), x1, ya + (q > 0 ? -1 : 0.14), yb + (q > 0 ? -1 : 0.14), 0, 1); }
-      b.m('plain', 0xf0f0ea, 0.3); if (!jn) this.strip(b, s + 1, Math.min(f, s + 5), dc - 0.07, ya + 0.02, yb + 0.02, dc + 0.07, ya + 0.02, yb + 0.02, 0, 0.1); if (!jn && PAVED.has(lu)) { b.m('plain', 0xe8b820, 0.3); for (const x of [-hw + 0.25, hw - 0.25]) this.strip(b, s, f, dc + x - 0.05, ya + 0.02, yb + 0.02, dc + x + 0.05, ya + 0.02, yb + 0.02, 0, 0.1); }
+      b.m('plain', 0xf0f0ea, 0.3); if (!jn) this.strip(b, s + 1, Math.min(f, s + 5), dc - 0.07, ya + 0.02, yb + 0.02, dc + 0.07, ya + 0.02, yb + 0.02, 0, 0.1); if (!jn && TIGHT.has(lu)) { b.m('plain', 0xe8b820, 0.3); for (const x of [-hw + 0.25, hw - 0.25]) this.strip(b, s, f, dc + x - 0.05, ya + 0.02, yb + 0.02, dc + x + 0.05, ya + 0.02, yb + 0.02, 0, 0.1); }
       const k = Math.round(s / 10); if (k % 3 === 0 && !jn) this.lamp(s + 4, dc + (k % 2 ? 1 : -1) * (hw + 0.5), ya + 0.13, k % 2 ? -1 : 1);
       const R = new Rng(k * 17 + Math.round(dc)); if (!jn && R.chance(lu === 'town' || lu === 'city' ? 0.5 : 0.25)) { const q = R.chance(0.5) ? 1 : -1, o = P.at(s + 5, dc + q * (hw - 1.05), {}); this.cars.push([o.x, (ya + yb) / 2, o.z, Math.atan2(o.tz, o.tx) + (q > 0 ? 0 : Math.PI), R.int(0, 99)]); }
       if (!jn && lu !== 'suburb' && R.chance(0.14)) this.tree(R, R.pick([SP.ASH, SP.SYC]), s + 6, dc - side * (hw + 1.2), R.range(0.5, 0.75), ya); if (k % 27 === 5 && !jn) { const o = P.at(s, dc + hw + 1, {}); sg.frame(o.x, ya, o.z, o.tx, o.tz); sg.sign('bus', 0, 2.6, 0, 0.45, Math.PI / 2, 0.2, true); b.m('metal'); b.frame(o.x, ya, o.z); b.cyl(0, 0, 0, 0.05, 3.1, 0.05, 6, false); }
@@ -426,7 +426,7 @@ export class Fill {
       const sd = sdf(px, pz); if (sd < 22) continue; const n = nearest(px, pz), lu = landuse(px, pz, n); if (!free(px, pz, 14)) continue;
       if (lu === 'suburb' || lu === 'villas' || lu === 'victorian' || lu === 'modern' || lu === 'prom') { for (const q of [-1, 1]) { const vx = px - sa * q * 11, vz = pz + ca * q * 11, y = heightAt(vx, vz); b.frame(vx - ca * 6 * q, y - 0.2, vz - sa * 6 * q, ca * q, sa * q); BL.lowHouse(b, R, 12.4, 8, lu === 'modern' ? 4 : 2, lu === 'modern' ? 'block' : 'h'); } if (R.chance(0.55)) this.t(R, px + R.range(-6, 6), pz + R.range(-6, 6), 0.55, 1); if (R.chance(0.5)) this.t(R, px - sa * 23, pz + ca * 23, 0.5, 1); }
       else if (lu === 'terrace' || lu === 'town') { for (const q of [-1, 1]) { const vx = px - sa * q * 8, vz = pz + ca * q * 8, y = heightAt(vx, vz); b.frame(vx - ca * 9 * q, y - 0.2, vz - sa * 9 * q, ca * q, sa * q); if (R.chance(0.16)) BL.lowHouse(b, R, 17, 13, R.int(3, 6), 'block'); else BL.lowHouse(b, R, 18, 9, 2, 'h'); } if (R.chance(0.2)) this.t(R, px, pz, 0.5, 0.9); }
-      else if (lu === 'city' || lu === 'docks') { if (((u + half) / 18) % 2 < 1) { const y = heightAt(px, pz); b.frame(px - ca * 15, y - 0.5, pz - sa * 15, ca, sa); BL.lowHouse(b, R, R.range(24, 33), R.range(20, 32), lu === 'docks' ? R.int(5, 10) : R.int(3, 7), 'block'); } }
+      else if (lu === 'city' || lu === 'docks') { if (((u + half) / 18) % 2 < 1) { const y = heightAt(px, pz); b.frame(px - ca * 15, y - 0.5, pz - sa * 15, ca, sa); BL.lowHouse(b, R, R.range(24, 33), R.range(20, 32), lu === 'docks' ? R.int(5, 10) : R.int(3, 7), 'block'); } else if (R.chance(0.6)) this.t(R, px + ca * 2, pz + sa * 2, 0.5, 0.9); }
       else if (lu === 'industrial' || lu === 'airport') { if (((u + half) / 18) % 3 < 1 && R.chance(lu === 'airport' ? 0.18 : 0.7)) { const y = heightAt(px, pz); b.frame(px - ca * 20, y - 0.3, pz - sa * 20, ca, sa); BL.shed(b, R, R.range(30, 46), R.range(22, 36), R.range(6, 11)); } }
       else if (lu === 'wood') { for (let i = 0; i < 5; i++) this.t(R, px + R.range(-9, 9), pz + R.range(-23, 23), 0.7, 1.2); } else if (lu === 'park') { if (R.chance(0.5)) this.t(R, px + R.range(-9, 9), pz + R.range(-9, 9), 0.8, 1.3); } else if (lu === 'golf' || lu === 'hill') { if (R.chance(0.22)) this.t(R, px + R.range(-9, 9), pz + R.range(-9, 9), 0.5, 1); }
     }

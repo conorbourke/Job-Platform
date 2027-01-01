@@ -121,7 +121,7 @@ export function landuse(x, z, n = nearest(x, z)) {
   return 'suburb';
 }
 const LU_SPLAT = { // grass, farm, sand, rock (rest = paved)
-  city: [0, 0, 0, 0], docks: [0.02, 0, 0, 0], town: [0.12, 0, 0, 0], terrace: [0.2, 0, 0, 0], industrial: [0.15, 0, 0, 0], harbour: [0.06, 0, 0, 0], stadium: [0.15, 0, 0, 0], airport: [0.25, 0, 0, 0],
+  city: [0, 0, 0, 0], docks: [0.02, 0, 0, 0], town: [0.4, 0, 0, 0], terrace: [0.5, 0, 0, 0], industrial: [0.3, 0, 0, 0], harbour: [0.8, 0, 0, 0], stadium: [0.9, 0, 0, 0], airport: [1, 0, 0, 0],
   suburb: [0.85, 0, 0, 0], victorian: [0.85, 0, 0, 0], villas: [0.95, 0, 0, 0], modern: [0.6, 0, 0, 0], prom: [0.6, 0, 0, 0], fields: [0.1, 0.9, 0, 0], golf: [1, 0, 0, 0], park: [1, 0, 0, 0], marsh: [1, 0, 0, 0], wood: [0.95, 0, 0, 0.05], hill: [0.55, 0.35, 0, 0.1], sea: [1, 0, 0, 0], none: [0.5, 0, 0, 0.2],
 };
 
@@ -136,7 +136,7 @@ function buildTile(list, acc) {
     for (const [x0, z0, size] of list) {
       const c = size / RES, H = new Float32Array(n1 * n1), La = new Float32Array(n1 * n1), NR = new Array(n1 * n1);
       for (let j = 0; j < n1; j++) {
-        for (let i = 0; i < n1; i++) { const x = x0 + (i - 1) * c, z = z0 + (j - 1) * c, nn = nearest(x, z), o = j * n1 + i; NR[o] = nn; H[o] = heightAt(x, z, nn); La[o] = nn && nn.dist < Math.abs(nn.d) + 4 ? Math.abs(nn.d) : 999; }
+        for (let i = 0; i < n1; i++) { const x = x0 + (i - 1) * c, z = z0 + (j - 1) * c, nn = nearest(x, z), o = j * n1 + i; NR[o] = nn; H[o] = heightAt(x, z, nn); La[o] = nn && nn.dist < Math.abs(nn.d) + 4 && nn.s < nn.path.len - 1.5 ? Math.abs(nn.d) : 999; }
         if (j % 6 === 5) yield;
       }
       const base = vi;
@@ -145,7 +145,7 @@ function buildTile(list, acc) {
         let nx = H[o - 1] - H[o + 1], nz = H[o - n1] - H[o + n1], ny = 2 * c; const l = Math.hypot(nx, ny, nz); nx /= l; ny /= l; nz /= l;
         P[vi * 3] = x - acc.o[0]; P[vi * 3 + 1] = h; P[vi * 3 + 2] = z - acc.o[1]; N[vi * 4] = nx * 127; N[vi * 4 + 1] = ny * 127; N[vi * 4 + 2] = nz * 127;
         const sd = sdf(x, z), lu = landuse(x, z, NR[o]); let w = LU_SPLAT[lu] || LU_SPLAT.suburb, [a, b, s, r] = w;
-        const hard = lu === 'city' || lu === 'docks' || lu === 'harbour' || lu === 'industrial' || lu === 'terrace';
+        const hard = lu === 'city' || lu === 'docks' || lu === 'industrial' || lu === 'terrace';
         if (!hard && sd < 30 && h < 4) { const k = smooth(30, 12, sd); a *= 1 - k; b *= 1 - k; r *= 1 - k; s = lerp(s, 1, k); }
         if (sd < 2) { const k = tidalFlat(x, z) > 0.25 ? 0 : 0.35; a = b = 0; s = 1 - k; r = k; }
         const st = smooth(0.84, 0.66, ny) * (h > 1 ? 1 : 0.4); if (st > 0 && c < 60) { a *= 1 - st; b *= 1 - st; s *= 1 - st; r = lerp(r, 1, st); }

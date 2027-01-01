@@ -122,7 +122,7 @@ const LAYERS = [
   ['ballast', 2.2, 2.2, (p, R) => {
     p.reset([30, 27, 25], [0.0, 1, 0]);
     for (let i = 0; i < 2500; i++) {
-      const t = Math.min(1, i / 2300), c = R.chance(0.24) ? [112, 90, 72] : R.chance(0.35) ? [92, 88, 86] : [112, 106, 100], x = R.next(), y = R.next(), r = R.range(0.009, 0.0185), k = R.int(5, 7), a0 = R.range(0, 6.28), rr = [], col = vary(R, c, 0.3).map((v) => v * (0.5 + 0.5 * t));
+      const t = Math.min(1, i / 2300), c = R.chance(0.24) ? [136, 112, 92] : R.chance(0.35) ? [114, 110, 107] : [138, 131, 124], x = R.next(), y = R.next(), r = R.range(0.009, 0.0185), k = R.int(5, 7), a0 = R.range(0, 6.28), rr = [], col = vary(R, c, 0.3).map((v) => v * (0.5 + 0.5 * t));
       for (let j = 0; j < k; j++) rr.push(R.range(0.72, 1.15));
       // faceted stone: three nested polygons, lighter toward the upper-left
       for (const [sc, lift, br] of [[1, 0, 0.55], [0.86, 0.16, 0.9], [0.52, 0.3, 1.14]]) p.wpoly(rr.map((q, j) => { const a = a0 + (j / k) * 6.283; return [x + Math.cos(a) * q * r * sc - (1 - sc) * r * 0.12, y + Math.sin(a) * q * r * sc - (1 - sc) * r * 0.16]; }), col.map((v) => v * br), [0.1 + 0.55 * t + lift, 0.93, 0]);
@@ -136,7 +136,7 @@ const LAYERS = [
   }, { a: 0.16, h: 0.12, bump: 1.1 }],
   ['concrete', 3, 3, (p, R) => {
     p.reset([138, 133, 124], [0.5, 0.86, 0]);
-    for (let i = 0; i < 90; i++) p.blob(R, R.next(), R.next(), R.range(0.01, 0.07), vary(R, [128, 122, 112], 0.12), null, 9);
+    for (let i = 0; i < 1500; i++) p.blob(R, R.next(), R.next(), R.range(0.001, 0.004), vary(R, [140, 135, 126], 0.16), [R.range(0.42, 0.6), 0.86, 0], 5);
     p.rect(0, 0, 1, 0.006, [110, 106, 100], [0.3, 0.9, 0]); p.rect(0, 0, 0.006, 1, [110, 106, 100], [0.3, 0.9, 0]);
     for (const x of [0.25, 0.75]) for (const y of [0.25, 0.75]) p.blob(R, x, y, 0.008, [120, 116, 110], [0.25, 0.9, 0], 10);
   }, { a: 0.3, h: 0.14, bump: 1.0, streak: 0.2 }],
@@ -150,17 +150,17 @@ const LAYERS = [
     for (let i = 0; i < 26; i++) p.blob(R, R.next(), R.next(), R.range(0.002, 0.006), [60, 58, 58], null, 8);
   }, { a: 0.15, h: 0.08, bump: 0.9 }],
   ['grass', 3, 3, (p, R) => {
-    p.reset([46, 50, 28], [0.2, 0.97, 0]);
+    p.reset([66, 72, 38], [0.2, 0.97, 0]);
     for (let i = 0; i < 15000; i++) {
       const x = R.next(), y = R.next(), a = R.range(-1.1, 1.1) - 1.57, l = R.range(0.008, 0.026), t = i / 15000;
-      const c = R.chance(0.16) ? [126, 116, 78] : R.chance(0.3) ? [92, 100, 52] : R.chance(0.5) ? [74, 88, 42] : [62, 78, 36];
+      const c = R.chance(0.16) ? [146, 136, 92] : R.chance(0.3) ? [112, 122, 62] : R.chance(0.5) ? [92, 108, 52] : [80, 98, 46];
       const x1 = x + Math.cos(a) * l, y1 = y + Math.sin(a) * l, k = 0.5 + 0.55 * t;
       for (const ox of x < 0.05 ? [0, 1] : x > 0.95 ? [0, -1] : [0]) for (const oy of y < 0.05 ? [0, 1] : [0]) p.line(x + ox, y + oy, x1 + ox, y1 + oy, 0.0019, vary(R, c, 0.2).map((v) => v * k), [0.15 + 0.75 * t, 0.92, 0]);
     }
   }, { a: 0.3, h: 0.1, bump: 1.5 }],
   ['gravel', 2.5, 2.5, (p, R) => {
-    p.reset([66, 58, 50], [0.3, 0.97, 0]);
-    for (let i = 0; i < 2600; i++) { const t = R.next(); p.blob(R, R.next(), R.next(), R.range(0.003, 0.011), vary(R, R.chance(0.4) ? [100, 92, 82] : [78, 69, 59], 0.28), [0.3 + 0.55 * t, 0.92, 0], 6); }
+    p.reset([84, 75, 65], [0.3, 0.97, 0]);
+    for (let i = 0; i < 2600; i++) { const t = R.next(); p.blob(R, R.next(), R.next(), R.range(0.003, 0.011), vary(R, R.chance(0.4) ? [124, 115, 103] : [98, 88, 77], 0.28), [0.3 + 0.55 * t, 0.92, 0], 6); }
     for (let i = 0; i < 60; i++) p.blob(R, R.next(), R.next(), R.range(0.006, 0.025), vary(R, [58, 64, 36], 0.2), [0.5, 0.95, 0], 8);
   }, { a: 0.28, h: 0.1, bump: 1.8 }],
   ['sand', 5, 5, (p) => p.reset([160, 142, 112], [0.5, 0.95, 0]), { a: 0.14, h: 0.18, bump: 1.3, ripple: 1 }],
@@ -389,7 +389,7 @@ function packLayer(p, o, n, alb, nrm, off) {
       } else hh += (f - 0.5) * hm * (1 - m) + (gr[i] - 0.5) * hm * 0.25 * (1 - m);
       H[i] = hh;
       k = 1 + (f - 0.5) * 2 * am * (1 - m * 0.8) + (gr[i] - 0.5) * am * 0.5 * (1 - m);
-      if (o.streak) k *= 1 - o.streak * (1 - m) * Math.max(0, n64[(((n >> 1) * n) + x) % (n * n)] * 0.6 + n128[(((n >> 2) * n) + x) % (n * n)] * 0.4 - 0.42) * 2.2;
+      if (o.streak) k *= 1 - o.streak * (1 - m) * Math.max(0, n64[(((n >> 1) * n) + x) % (n * n)] * 0.6 + n128[(((n >> 2) * n) + x) % (n * n)] * 0.4 - 0.42) * 0.9;
       A[i * 4] = Math.min(255, A[i * 4] * k); A[i * 4 + 1] = Math.min(255, A[i * 4 + 1] * k); A[i * 4 + 2] = Math.min(255, A[i * 4 + 2] * k);
     }
   }
@@ -450,7 +450,7 @@ const CUTS = [
   ['leafC', 1, 1, (p, R) => { leafCluster(p, R, [[88, 98, 46], [102, 110, 52], [74, 88, 38]], 1700, 0.0155, 0.45, 0.36); }, [78, 88, 40]],
   ['pine', 1, 1, (p, R) => { for (let i = 0; i < 46; i++) { const a = R.range(0, 6.283), r = Math.sqrt(R.next()) * 0.34, x = 0.5 + Math.cos(a) * r, y = 0.5 + Math.sin(a) * r, k = 0.5 + 0.6 * (i / 46); for (let j = 0; j < 46; j++) { const b = R.range(0, 6.283), l = R.range(0.06, 0.13); p.line(x, y, x + Math.cos(b) * l, y + Math.sin(b) * l, 0.0045, vary(R, [46, 62, 36], 0.22).map((v) => v * k), [0.3 + 0.6 * k, 0.7, 1]); } } }, [34, 47, 27]],
   ['palm', 1, 1, (p, R) => { for (let i = 0; i < 26; i++) { const x = 0.5 + R.range(-0.04, 0.04), e = R.range(-0.44, 0.44); p.poly([[x - 0.014, 1], [0.5 + e * 0.6 - 0.016, 0.45], [0.5 + e, 0.02], [0.5 + e * 0.6 + 0.016, 0.45], [x + 0.014, 1]], vary(R, [104, 126, 64], 0.25), [R.range(0.3, 0.9), 0.5, 1]); } }, [88, 108, 54]],
-  ['tuft', 1, 1, (p, R) => { for (let i = 0; i < 170; i++) { const x = R.range(0.05, 0.95), h = Math.pow(R.next(), 0.7) * 0.8 + 0.16, b = R.range(-0.2, 0.2), c = vary(R, R.chance(0.24) ? [138, 126, 84] : R.chance(0.4) ? [90, 98, 50] : [68, 82, 38], 0.22); p.poly([[x - 0.0045, 1], [x + b * 0.35 - 0.0035, 1 - h * 0.55], [x + b, 1 - h], [x + b * 0.35 + 0.0035, 1 - h * 0.55], [x + 0.005, 1]], c.map((v) => v * (0.6 + 0.45 * h)), [R.range(0.3, 0.8), 0.9, 1]); } }, [70, 80, 40]],
+  ['tuft', 1, 1, (p, R) => { for (let i = 0; i < 170; i++) { const x = R.range(0.05, 0.95), h = Math.pow(R.next(), 0.7) * 0.8 + 0.16, b = R.range(-0.2, 0.2), c = vary(R, R.chance(0.24) ? [150, 138, 94] : R.chance(0.4) ? [108, 118, 60] : [84, 100, 47], 0.22); p.poly([[x - 0.0045, 1], [x + b * 0.35 - 0.0035, 1 - h * 0.55], [x + b, 1 - h], [x + b * 0.35 + 0.0035, 1 - h * 0.55], [x + 0.005, 1]], c.map((v) => v * (0.6 + 0.45 * h)), [R.range(0.3, 0.8), 0.9, 1]); } }, [70, 80, 40]],
   ['weeds', 1, 1, (p, R) => {
     for (let i = 0; i < 40; i++) { const x = R.range(0.08, 0.92), h = R.range(0.35, 0.95), b = R.range(-0.1, 0.1); p.line(x, 1, x + b, 1 - h, 0.0045, vary(R, [70, 84, 40], 0.2), [0.5, 0.8, 1]); for (let k = 0; k < 5; k++) { const t = R.range(0.1, 0.8); p.blob(R, x + b * t + R.range(-0.03, 0.03), 1 - h * t, 0.014, vary(R, [66, 84, 38], 0.2), [0.6, 0.7, 1], 6, 0.5); } const fc = R.pick([[142, 78, 128], [190, 164, 66], [200, 196, 180], [134, 80, 120]]); for (let k = 0; k < 10; k++) p.blob(R, x + b + R.range(-0.018, 0.018), 1 - h + k * 0.011, 0.0075, vary(R, fc, 0.2), [0.9, 0.7, 1], 6); }
   }, [66, 80, 38]],

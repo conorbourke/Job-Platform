@@ -49,7 +49,17 @@ export function terrace(b, sg, R, w, dep, o) {
     chimney(b, w, -dep * 0.5, top + rh * 0.4, top + rh + 1.15, wall, tint, 4); b.m('plain', 0x2a2c2e); b.box(0, top - 0.12, 0.1, w, top + 0.02, 0.24, 0b100011); b.box(0.06, 0, 0.02, 0.16, top, 0.12, 0b1101);
   }
   // back return
-  if (o.rear !== false && R.chance(0.6)) { b.m(wall, tint); const rw = w * 0.5, rd = 3 + R.range(0, 2); b.box(0, F0, -dep - rd, rw, base + fh * (n - 1), -dep, 0b11110); b.m('slate'); b.quad(-0.1, base + fh * (n - 1), -dep - rd, -0.1, base + fh * (n - 1), -dep, rw + 0.1, base + fh * (n - 1) + 0.01, -dep, rw + 0.1, base + fh * (n - 1) + 0.01, -dep - rd); }
+  if (o.rear !== false && R.chance(0.72)) backReturn(b, R, w, dep, base, fh, n, lay, wall, tint);
+}
+
+function backReturn(b, R, w, dep, base, fh, n, lay, wall, tint) {
+  const fl = Math.max(1, n - 1), rw = Math.min(3.1, w * 0.52), rd = 3.6 + R.range(0, 2.2), z0 = -dep - rd, yt = base + fh * fl, rise = 1.15; b.m(wall, tint); b.wall(0, z0, 0, -dep, F0, yt); b.wall(rw, -dep, rw, z0, F0, base + 0.02); b.wall(rw, z0, 0, z0, F0, yt);
+  b.m(lay, tint); b.facade(rw, -dep, rw, z0, base, yt, 2, fl); // side windows look into the yard
+  b.m(wall, tint); b.quad(rw, yt, z0, 0, yt, z0, 0, yt + rise, z0, rw, yt + 0.02, z0, 0, 0, rw / b.tw, rise / b.th); b.wall(0, z0, 0, -dep, yt, yt + rise);
+  b.m('plain', 0xe8e8e4, 0.1); const sash = (x, y, ww, hh) => { b.m('granite', 0xffffff); b.box(x - 0.08, y - 0.12, z0 - 0.07, x + ww + 0.08, y, z0, 31); b.m('plain', 0xf0f0ec, 0.1); b.box(x - 0.05, y, z0 - 0.03, x + ww + 0.05, y + hh + 0.05, z0, 31); b.m('plain', 0x161c20, 0.05); b.box(x, y + 0.05, z0 - 0.04, x + ww, y + hh / 2 - 0.03, z0, 31); b.box(x, y + hh / 2 + 0.03, z0 - 0.04, x + ww, y + hh, z0, 31); };
+  for (let i = 0; i < fl; i++) if (i || R.chance(0.6)) sash(rw * 0.3, base + i * fh + 0.95, rw * 0.38, 1.45); b.m('slate'); b.quad(rw + 0.18, yt - 0.06, -dep, rw + 0.18, yt - 0.06, z0 - 0.15, -0.05, yt + rise + 0.03, z0 - 0.15, -0.05, yt + rise + 0.03, -dep, 0, 0, rd / b.tw, 0, rd / b.tw, (rw + 0.3) / b.th, 0, (rw + 0.3) / b.th);
+  b.m('plain', 0x1e2022); b.box(rw + 0.1, yt - 0.14, z0 - 0.1, rw + 0.22, yt - 0.03, -dep, 31); b.cyl(rw + 0.14, 0, z0 + 0.12, 0.05, yt - 0.1, 0.05, 6, false); if (R.chance(0.55)) chimney(b, 0.3, z0 + 0.5, yt + rise * 0.5, yt + rise + 0.9, wall, tint, 2);
+  if (R.chance(0.35)) { const x0 = rw + 0.05, x1 = w - 0.1, zz = -dep - 2.6; b.m('plain', 0xf2f2ee, 0.1); b.box(x0, F0, zz, x1, base + 0.5, -dep, 31); b.m('f_glass', 0xe8f0f0); b.facade(x1, zz, x0, zz, base + 0.5, base + 2.3, 3, 1); b.m('plain', 0x9fb4bc, 0.2); b.quad(x1, base + 3, -dep, x1, base + 2.3, zz - 0.1, x0, base + 2.3, zz - 0.1, x0, base + 3, -dep); } // little conservatory
 }
 
 /** Pair of semi-detached houses, the default Dublin suburb. */

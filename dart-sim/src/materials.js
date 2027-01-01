@@ -105,7 +105,7 @@ const WET_FRAG = /* glsl */ `
   if ( uWet > .01 ) {
     float up = smoothstep( .55, .95, wN.y );
     float pn = texture2D( uNoise, wP.xz * .037 ).g;
-    puddle = uWet * up * smoothstep( .5, .68, pn + ( 1. - hgt ) * .15 ) * PUDDLE;
+    puddle = uWet * up * smoothstep( .6, .74, pn + ( 1. - hgt ) * .12 ) * PUDDLE * .55;
     diffuseColor.rgb *= 1. - uWet * ( .12 + .36 * up );
     roughnessFactor = mix( roughnessFactor, min( roughnessFactor, .34 ), uWet * ( .25 + .5 * up ) );
     roughnessFactor = mix( roughnessFactor, .04, puddle );
@@ -145,15 +145,17 @@ varying vec2 vTUv; flat varying float vLayer; varying vec3 vTint; varying vec3 v
 ${WORLD_FRAG}
   float hgt = tN.a; float glassM = ${cut ? '0.' : 'tA.a'};
   ${cut ? `{ vec2 ts = vec2( textureSize( uCutA, 0 ).xy ); vec2 dx = dFdx( vTUv * ts ), dy = dFdy( vTUv * ts ); float ml = max( 0., .5 * log2( max( dot( dx, dx ), dot( dy, dy ) ) ) );
-    float al = tA.a * ( 1. + ml * .17 ); 
+    float al = tA.a * ( 1. + min( ml, 2. ) * .17 ); float far = ${sway ? 'smoothstep( .9, 2.6, ml )' : '0.'}; vec2 hq = floor( vTUv * ts * exp2( - floor( ml + .35 ) ) ); float hh = fract( sin( dot( hq, vec2( 12.9898, 78.233 ) ) + vLayer * 3.1 ) * 43758.5453 );
+    
     #ifdef ALPHA_TO_COVERAGE
-    diffuseColor.a = clamp( ( al - .5 ) / max( fwidth( al ), .0001 ) + .5, 0., 1. ); if ( diffuseColor.a < .02 ) discard;
+    diffuseColor.a = mix( clamp( ( al - .5 ) / max( fwidth( al ), .0001 ) + .5, 0., 1. ), clamp( ( tA.a - .30 ) * 1.9 + ( hh - .5 ) * 1.25 + .5, 0., 1. ), far ); if ( diffuseColor.a < .02 ) discard;
     #else
-    if ( al < .5 ) discard;
+    if ( mix( al, tA.a + ( hh - .5 ) * .6 + .15, far ) < .5 ) discard;
     #endif
   }` : ''}
+  ${cut ? '' : `if ( abs( vLayer - ${TEX.sand}. ) < .5 ) diffuseColor.rgb *= mix( vec3( 1. ), vec3( .52, .5, .5 ), smoothstep( .9, .1, wP.y ) );`}
   diffuseColor.rgb *= tA.rgb * mix( vTint, vec3( 1. ), glassM ) * mix( 1., .62 + .76 * mac, ${cut ? '.9' : '.8'} );
-  ${cut ? '' : `{ float vert = 1. - smoothstep( .2, .6, abs( wN.y ) ); float al2 = abs( wN.x ) > abs( wN.z ) ? wP.z : wP.x; float gs = texture2D( uNoise, vec2( al2 * .21, wP.y * .017 + al2 * .003 ) ).b * .6 + texture2D( uNoise, vec2( al2 * .043, wP.y * .05 ) ).g * .4; diffuseColor.rgb *= 1. - vert * ( 1. - glassM ) * .26 * smoothstep( .42, .8, gs ) * vec3( .9, 1., 1.15 ); diffuseColor.rgb *= mix( vec3( 1. ), vec3( .8, .78, .72 ), vert * ( 1. - smoothstep( .6, 1., vMisc.y ) ) * .5 ); }`}`)
+  ${cut ? '' : `{ float vert = 1. - smoothstep( .2, .6, abs( wN.y ) ); float al2 = abs( wN.x ) > abs( wN.z ) ? wP.z : wP.x; float gs = texture2D( uNoise, vec2( al2 * .13, wP.y * .035 + al2 * .003 ) ).b * .6 + texture2D( uNoise, vec2( al2 * .043, wP.y * .05 ) ).g * .4; diffuseColor.rgb *= 1. - vert * ( 1. - glassM ) * .15 * smoothstep( .45, .85, gs ) * vec3( .9, 1., 1.15 ); diffuseColor.rgb *= mix( vec3( 1. ), vec3( .8, .78, .72 ), vert * ( 1. - smoothstep( .6, 1., vMisc.y ) ) * .5 ); }`}`)
       .replace('#include <roughnessmap_fragment>', `float roughnessFactor = roughness * tN.b;\n${WET_FRAG}`)
       .replace('#include <normal_fragment_maps>', `
   { vec3 mN = vec3( tN.xy * 2. - 1., 0. ); mN.xy *= 1. - puddle; mN.z = sqrt( max( .05, 1. - dot( mN.xy, mN.xy ) ) );
@@ -164,7 +166,7 @@ ${WORLD_FRAG}
       .replace('#include <emissivemap_fragment>', `
   totalEmissiveRadiance += diffuseColor.rgb * uLampCol * vMisc.x * uNight;
   ${cut ? '' : `if ( uNight > .01 && glassM > .4 ) {
-    vec2 cell = floor( vTUv + .0001 ); float hh = fract( sin( dot( cell + floor( vMisc.z * 255. ) * 1.37, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 );
+    vec2 cell = floor( vTUv + .0001 ); float hh = fract( sin( dot( cell + floor( vMisc.z * 255. + .5 ) * 1.37, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 );
     float on = step( hh, .46 ); vec3 lc = mix( vec3( 1., .58, .24 ), vec3( .82, .92, 1. ), step( .72, fract( hh * 17.31 ) ) );
     totalEmissiveRadiance += lc * on * uNight * smoothstep( .4, .9, glassM ) * ( .22 + dot( tA.rgb, vec3( 2.6 ) ) ) * ( .5 + .9 * fract( hh * 91.7 ) );
   }`}`)
@@ -219,7 +221,7 @@ ${WORLD_FRAG}
   vec3 sandC = LAY( ${TEX.sand}., 5. ); 
   vec2 rq = abs( wN.x ) > abs( wN.z ) ? wP.zy : wP.xy; if ( wN.y > .8 ) rq = wP.xz;
   vec3 rockC = mix( texture( uAlb, vec3( rq / 7., ${TEX.rock}. ) ).rgb, texture( uAlb, vec3( rq / 31., ${TEX.rock}. ) ).rgb, .5 );
-  vec3 urbC = LAY( ${TEX.asphalt}., 4. ) * 1.25;
+  vec3 urbC = LAY( ${TEX.asphalt}., 4. ) * 1.25; { vec2 ub = abs( fract( vec2( q.x * .92 + q.y * .39, -q.x * .39 + q.y * .92 ) / vec2( 74., 46. ) ) - .5 ) * vec2( 74., 46. ); float road = 1. - smoothstep( 4.2, 4.8, min( 37. - ub.x, 23. - ub.y ) ), path = 1. - smoothstep( 7., 7.5, min( 37. - ub.x, 23. - ub.y ) ); vec3 yard = mix( LAY( ${TEX.gravel}., 3. ) * 1.2, grassC, smoothstep( .45, .55, mac ) ); urbC = mix( mix( yard, LAY( ${TEX.paving}., 3. ) * 1.05, path ), urbC * .8, road ); }
   // wet sand close to the tide line
   float tide = smoothstep( .9, .1, wP.y ); sandC *= mix( vec3( 1. ), vec3( .52, .5, .5 ), tide );
   vec3 col = grassC * sw.x + farmC * sw.y + sandC * sw.z + rockC * sw.w + urbC * base;
@@ -289,7 +291,7 @@ export function buildWater(waterN) {
     void main(){
       vec2 p=vW.xz; vec3 V=cameraPosition-vW; float dist=length(V); V/=dist;
       vec2 bd=texture2D(uBed,(p-uWB.xy)/uWB.zw).rg; float sd=(bd.r*255.-128.)*2.; if(sd>24.) discard;
-      float calm=smoothstep(-90.,-10.,sd);
+      float riv=smoothstep(500.,100.,p.x)*step(-250.,p.y)*step(p.y,1200.); float calm=max(smoothstep(-90.,-10.,sd),riv);
       vec2 w1=vec2(.8,.6), w2=vec2(-.5,.86); float t=uTime;
       vec3 a=texture2D(uWN,p*.0095+w1*t*.011).xyz, b=texture2D(uWN,p*.031+w2*t*.021).xyz, c=texture2D(uWN,p*.113-w1*t*.055).xyz, e=texture2D(uWN,p.yx*.0021+w2*t*.0031).xyz;
       float nearw=1.-smoothstep(60.,700.,dist);
@@ -311,7 +313,7 @@ export function buildWater(waterN) {
       // breaking waves & foam along the shore
       float shore=-sd; float wn=texture2D(uNoise,p*.02).g; float ph=shore*.2+wn*5.+t*.55; float band=smoothstep(.86,1.,sin(ph))*exp(-shore*.055)*step(0.,shore);
       float ft=texture2D(uNoise,p*.11+vec2(t*.012,0.)).b*texture2D(uNoise,p*.37-vec2(0.,t*.02)).a; float foam=band*smoothstep(.16,.42,ft)*1.3+smoothstep(7.,0.,shore)*smoothstep(.2,.45,ft)*.8;
-      foam+=smoothstep(.72,.9,a.z*b.z*1.55)*uWind*.5*smoothstep(.15,.4,ft)*nearw;
+      foam*=1.-.9*riv; foam+=smoothstep(.34,.52,length(a.xy-.5)+length(b.xy-.5))*smoothstep(.35,1.,uWind)*.7*smoothstep(.15,.4,ft)*nearw*(1.-riv);
       col=mix(col,(amb*1.5+uSunCol*sunUp*.3)*.85,clamp(foam,0.,.9));
       float alpha=smoothstep(0.,.35,depth-.02)*.35+.65; alpha=mix(alpha,1.,smoothstep(.2,1.2,depth));
       col+=vec3(1.,.55,.22)*uNight*.012*smoothstep(-400.,0.,sd);
