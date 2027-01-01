@@ -42,14 +42,14 @@ float atmoCover(vec2 xz){ vec2 q=(xz+uCldOff.xy); float n=texture2D(uNoise,q/460
 float atmoCloudShadow(vec3 wp){ float t=(uCld.y+250.-wp.y)/max(uSunD.y,.12); if(t<0.||uCld.w<=0.) return 1.; return 1.-uCld.w*atmoCover(wp.xz+uSunD.xz*t); }
 vec3 atmoFog(vec3 col, vec3 rel){ float d=length(rel); vec3 v=rel/max(d,1e-3); float hc=max(cameraPosition.y,0.);
   float km=v.y*d/uHaze.y, kr=v.y*d/8000.; float im=abs(km)<1e-3?1.:(1.-exp(-km))/km, ir=abs(kr)<1e-3?1.:(1.-exp(-kr))/kr;
-  float tm=uHaze.x*exp(-hc/uHaze.y)*d*im, tr=uHaze.z*exp(-hc/8000.)*d*ir; vec3 T=exp(-(vec3(1.,1.06,1.14)*tm+vec3(.175,.41,1.)*tr));
-  vec3 sd=normalize(vec3(v.x,max(v.y,.012),v.z)); vec3 s=atmoSky(sd); s=mix(s,uGrey,uHaze.w*(1.-smoothstep(uCld.y*.9,uCld.z,hc))); return col*T+s*(1.-T)*uSunD.w; }
+  float tm=uHaze.x*exp(-hc/uHaze.y)*d*im, tr=uHaze.z*exp(-hc/8000.)*d*ir; vec3 T=exp(-(vec3(1.,1.06,1.14)*tm+vec3(.175,.41,1.)*tr)); { float q=d/64000.; q*=q; T*=exp(-q*q); }   /* the far edge of the world always melts into the sky */
+  vec3 sd=normalize(vec3(v.x,max(v.y,.004),v.z)); vec3 s=atmoSky(sd); s=mix(s,uGrey,uHaze.w*(1.-smoothstep(uCld.y*.9,uCld.z,hc))); return col*T+s*(1.-T)*uSunD.w; }
 `;
 
 export const atmoUniforms = {
   uSkyLUT: { value: null }, uNoise: { value: null }, uSunD: { value: new THREE.Vector4(0, 1, 0, 0.92) }, uHaze: { value: new THREE.Vector4(1e-5, 1300, 2.9e-5, 0) },
   uCld: { value: new THREE.Vector4(0.45, 1100, 2300, 0.7) }, uCldOff: { value: new THREE.Vector4() }, uGrey: { value: new THREE.Color(0.5, 0.52, 0.55) }, uNightSky: { value: new THREE.Color(0, 0, 0) }, uNight: { value: 0 }, uCityA: { value: new THREE.Vector4() }, uCityB: { value: new THREE.Vector4() },
-  uFarMap: { value: null }, uFarM: { value: new THREE.Matrix4() }, uFarP: { value: new THREE.Vector4(900, 1, 0, 0) }, uDepthOnly: { value: 0 }, uFarR: { value: 1 },
+  uFarMap: { value: null }, uFarM: { value: new THREE.Matrix4() }, uFarP: { value: new THREE.Vector4(900, 1, 0, 0) }, uDepthOnly: { value: 0 }, uFarR: { value: 1 }, uFade: { value: new THREE.Vector4(0, 0, 5000, 3000) },   // x,z of the eye, then the distances where streamed houses and trees finish growing in
 };
 /** late = run the alpha test before the depth-only early exit (foliage) */
 export const bindAtmo = (shader, late = false) => { Object.assign(shader.uniforms, atmoUniforms); const f = shader.fragmentShader, x = '\n#ifdef USE_FOG\n if(uDepthOnly>.5){ gl_FragColor=vec4(0.); return; }\n#endif\n'; if (late) shader.fragmentShader = f.replace('#include <alphatest_fragment>', '#include <alphatest_fragment>' + x); else if (f.includes('#include <fog_pars_fragment>')) shader.fragmentShader = f.replace(/void main\(\)\s*\{/, (m) => m + x); };

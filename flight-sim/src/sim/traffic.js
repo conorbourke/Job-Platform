@@ -21,6 +21,8 @@ class Plane {
 
 export class Traffic {
   constructor(scene, airports, env, density = 1) { this.scene = scene; this.A = airports; this.env = env; this.density = density; this.list = []; this.r = rng(77); this.t = 0; this.next = {}; this.dir = 'west'; this.msg = null; this.reserved = new Set(); this.cruisers(); this.follow = vehicle('follow'); this.follow.visible = false; scene.add(this.follow); }
+  /** One of every airliner and livery, so none has to be painted in the middle of a flight */
+  prime() { const g = new THREE.Group(), seen = new Set(); for (const [t, c] of [...Object.values(FLEET).flat(), ['A333', 'EIN']]) { const k = t + c; if (!seen.has(k)) { seen.add(k); g.add(buildTraffic(t, c)); } } this.scene.add(g); return () => this.scene.remove(g); }
   /** Fill stands. keep: gates the player needs free */
   populate(keep = []) {
     for (const p of this.list.filter((q) => q.st !== 'CRZ')) this.scene.remove(p.o); this.list = this.list.filter((q) => q.st === 'CRZ'); this.keep = new Set(keep); let n = 0; const r = rng(31);

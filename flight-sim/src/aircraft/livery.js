@@ -5,7 +5,7 @@ import { clamp, lerp } from '../core/math.js';
 
 const LEN = 39.47;
 export const AIRLINES = {
-  RYR: { name: 'Ryanair', call: 'Ryanair', title: 'RYANAIR', text: '#0b2f83', font: '900 %px "Arial Black",Arial,Helvetica,sans-serif', size: 2.05, at: 7.4, sp: .12, belly: '#0a2e82', line: '#f2c62c', fin: '#0a2e82', eng: [.04, .17, .5], tip: [.04, .17, .5], logo: 'harp', sweep: true },
+  RYR: { name: 'Ryanair', call: 'Ryanair', title: 'RYANAIR', text: '#0b2f83', font: '900 %px "Arial Black",Arial,Helvetica,sans-serif', size: 1.72, at: 7.1, sp: .16, ty: 1.24, belly: '#0a2e82', line: '#f2c62c', fin: '#0a2e82', eng: [.04, .17, .5], tip: [.04, .17, .5], logo: 'harp', sweep: true },
   EIN: { name: 'Aer Lingus', call: 'Shamrock', title: 'Aer Lingus', text: '#00576a', font: '700 %px Georgia,"Times New Roman",serif', size: 1.75, at: 7.6, sp: 0, belly: '#ffffff', line: null, fin: '#00576a', eng: [.93, .94, .95], tip: [0, .36, .42], logo: 'shamrock', sweep: true },
   EZY: { name: 'easyJet', call: 'Easy', title: 'easyJet', text: '#ff6600', font: '900 %px "Arial Black",Arial,sans-serif', size: 2.3, at: 8.2, sp: 0, belly: '#ffffff', line: null, fin: '#ff6600', eng: [1, .4, 0], tip: [1, .4, 0], logo: 'ej', sweep: true },
   EXS: { name: 'Jet2', call: 'Channex', title: 'Jet2', text: '#d5001c', font: 'italic 900 %px Arial,sans-serif', size: 2.9, at: 8.4, sp: 0, belly: '#b9bdc4', line: '#d5001c', fin: '#d5001c', eng: [.72, .74, .77], tip: [.84, 0, .1], logo: 'j2', sweep: true },
@@ -47,10 +47,10 @@ export function paintFuselage(code, hi, reg = 'EI-DUB') {
     if (A.line) { const l = top.map(([s, y]) => [s, y + .30 + Math.max(0, s - 24) * .02]); poly([...l, ...bot.slice().reverse()], side, A.line); }
     if (A.belly !== '#ffffff' || A.sweep) poly([...top.filter((p) => A.belly !== '#ffffff' || p[0] > 26), ...bot.filter((p) => A.belly !== '#ffffff' || p[0] > 26).reverse()], side, A.belly === '#ffffff' ? A.fin : A.belly); }
   // panel seams and grime
-  x.strokeStyle = 'rgba(40,50,70,.16)'; x.lineWidth = Math.max(1, W / 3000); for (const s of [3.9, 7.1, 9.9, 13.2, 16.4, 19.8, 23.1, 26.3, 29.2, 32.6]) { x.beginPath(); x.moveTo(s * k, 0); x.lineTo(s * k, H); x.stroke(); } for (const v of [.13, .2, .36, .5, .64, .8, .87]) { x.beginPath(); x.moveTo(5 * k, v * H); x.lineTo(33 * k, v * H); x.stroke(); }
+  x.strokeStyle = 'rgba(40,50,70,.11)'; x.lineWidth = Math.max(1, W / 3000); for (const s of [3.9, 7.1, 9.9, 13.2, 16.4, 19.8, 23.1, 26.3, 29.2, 32.6]) { x.beginPath(); x.moveTo(s * k, 0); x.lineTo(s * k, H); x.stroke(); } for (const v of [.13, .2, .36, .5, .64, .8, .87]) { x.beginPath(); x.moveTo(5 * k, v * H); x.lineTo(33 * k, v * H); x.stroke(); }
   for (const side of [-1, 1]) {
     // title
-    const px = A.size * H / 12.25; x.save(); x.fillStyle = A.text; x.font = A.font.replace('%', px.toFixed(0)); x.textBaseline = 'middle'; const y = V(12, A.freight ? .2 : .42, side); x.translate(side < 0 ? A.at * k : A.at * k, y); x.letterSpacing = `${(A.sp * px).toFixed(1)}px`; const str = k / (H / 12.25);
+    const px = A.size * H / 12.25; x.save(); x.fillStyle = A.text; x.font = A.font.replace('%', px.toFixed(0)); x.textBaseline = 'middle'; const y = V(12, A.freight ? .2 : A.ty ?? .42, side); x.translate(side < 0 ? A.at * k : A.at * k, y); x.letterSpacing = `${(A.sp * px).toFixed(1)}px`; const str = k / (H / 12.25);
     if (side < 0) { x.scale(1 * str, -1); x.textAlign = 'left'; } else { x.scale(-1 * str, 1); x.textAlign = 'right'; } x.fillText(A.title, 0, 0); x.restore();
     // registration
     x.save(); x.fillStyle = A.sweep ? '#fff' : A.text; x.font = `700 ${.42 * H / 12.25}px Arial`; x.textBaseline = 'middle'; x.translate(31.4 * k, V(31.4, .95, side)); if (side < 0) x.scale(str, -1); else { x.scale(-str, 1); } x.textAlign = 'center'; x.fillText(reg, 0, 0); x.restore();

@@ -29,6 +29,7 @@ export function wingPiece(g, st, x0, x1, c0, c1, o = {}) {
   for (let i = 0; i <= ns; i++) { const x = lerp(x0, x1, i / ns), S = st(x), ring = []; const P = (c, up) => { const th = foil(c, S.t) * S.chord, cam = .018 * S.chord * Math.sin(Math.PI * c) * (o.camber ?? 1), z = S.le + c * S.chord, y = S.y + cam + (up ? th : -th * .82) - Math.sin(S.tw || 0) * (c - .25) * S.chord; return o.vertical ? [y - S.y, S.y + 0, z] : [x, y, z]; };
     for (let k = 0; k <= nc; k++) { const q = k / nc, c = c0 < .02 ? c0 + (c1 - c0) * q * q : lerp(c0, c1, q); ring.push(P(c, true)); }
     for (let k = nc; k >= 0; k--) { const q = k / nc, c = c0 < .02 ? c0 + (c1 - c0) * q * q : lerp(c0, c1, q); if (k === 0 && c0 < .005) continue; ring.push(P(c, false)); }
+    { const up = nc; ring.splice(up, 2, ring[up], ring[up], ring[up + 1], ring[up + 1]); if (c0 >= .005) { ring.unshift(ring[0]); ring.push(ring[ring.length - 1]); } }
     rows.push(ring.map((p) => [(p[0]) * (o.vertical ? 1 : sgn) - org[0], p[1] - org[1], p[2] - org[2]])); }
   const flip = o.vertical ? true : sgn < 0; g.grid(rows, true, !flip, o.uv ? (i, j) => o.uv(rows[i][j]) : null); g.fan(rows[0], !flip); g.fan(rows[rows.length - 1], flip); return g;
 }

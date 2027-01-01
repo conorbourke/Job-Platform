@@ -27,9 +27,11 @@ export function makeTerrainMaterial(ground, tex) {
         // close-up grass and grit
         float soil=smoothstep(-.005,.03,alb.r-alb.g); float dv0,dv1=1.; vec2 n0,n1=vec2(0.); dv0=detail(p,0.,dist,n0); if(soil>.01) dv1=detail(p,1.,dist,n1); alb*=mix(dv0,dv1,soil); gDN=mix(n0,n1,soil)*.75; alb=mix(alb,alb*vec3(1.25,1.06,.62),smoothstep(.95,1.5,dv0)*(1.-soil)*.35);
         float slope=1.-normalize(vNw).y; float hgt=vW.y; 
-        // mountains: heather to scree and granite
-        float rk=smoothstep(.16,.36,slope+(mac2-.5)*.16)*smoothstep(120.,260.,hgt); vec3 rock=mix(vec3(.17,.155,.14),vec3(.34,.325,.30),texture2D(uNoise,vec2(p.x+p.y*.3,hgt*2.2)/310.).a); alb=mix(alb,rock,rk*.85);
-        alb=mix(alb,vec3(.20,.17,.115)*mix(.7,1.3,mac2),smoothstep(430.,640.,hgt)*.5);
+        // uplands: rough grass, bracken and heather with peat hags, bare rock only where it is really steep
+        if(hgt>110.){ float up=smoothstep(150.,360.,hgt+(mac-.5)*190.+(mac2-.5)*70.); vec4 h1=textureLod(uNoise,p/1330.+.13,0.), h2=textureLod(uNoise,p/261.+.71,0.), h3=textureLod(uNoise,p/61.,0.);
+          vec3 moor=mix(vec3(.118,.132,.052),vec3(.150,.112,.070),smoothstep(.34,.66,h1.r*.6+h2.g*.4)); moor=mix(moor,vec3(.118,.082,.078),smoothstep(.50,.74,h1.g*.55+h2.a*.45)*smoothstep(260.,470.,hgt)); moor*=mix(.74,1.24,h2.r*.5+h3.a*.5); moor=mix(moor,vec3(.062,.048,.038),smoothstep(.66,.78,h2.a*.6+h3.g*.4)*.55);
+          float rk=smoothstep(.20,.40,slope+(h2.r-.5)*.20+(h3.a-.5)*.10)*smoothstep(200.,420.,hgt); vec3 rock=mix(vec3(.135,.128,.118),vec3(.255,.245,.228),h3.r*.55+h2.g*.45); alb=mix(alb,moor*mix(.9,1.1,dv0),up*.92); alb=mix(alb,rock,rk*.72);
+          vec2 e=vec2(14.,0.); vec2 gq=p/620.; float gk=up*smoothstep(.03,.14,slope)*(1.-smoothstep(9000.,26000.,dist)); gDN+=vec2(textureLod(uNoise,gq-e.xy/620.,0.).g-textureLod(uNoise,gq+e.xy/620.,0.).g,-(textureLod(uNoise,gq-e.yx/620.,0.).g-textureLod(uNoise,gq+e.yx/620.,0.).g))*gk*2.6; }
         // shore
         float bn=(mac2-.5)*1.6; float sand=(1.-smoothstep(1.7,3.1,hgt+bn*.7))*(1.-smoothstep(.18,.3,slope)); if(layer<5.5||layer>12.5) { alb=mix(alb,vec3(.50,.43,.31)*mix(.85,1.1,mac2),sand*(layer>12.5?0.:1.)); gGlow*=1.-sand; } alb=mix(alb,alb*.45,1.-smoothstep(.25,.95,hgt));
         // distance-field lines

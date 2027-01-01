@@ -170,7 +170,7 @@ export function buildGeo() {
     let mt = 0; const wx = x + fbm(x / 2300 + 3, N / 2300, 4) * 1900, wN = N + fbm(x / 2300, N / 2300 + 9, 4) * 1900;
     for (let k = 0; k < peaks.length; k++) { const p = peaks[k], dx = wx - p[0], dN = wN - p[1], r2 = (dx * dx + dN * dN) / (p[3] * p[3]); if (r2 < 9) { const g = Math.exp(-r2 * 1.35) * 0.72 + Math.exp(-r2 * 7) * 0.28; mt += (p[2] * g) ** 2; } }
     mt = Math.sqrt(mt);
-    if (mt > 25) { const rg = ridged(x / 1500, N / 1500, 4); mt *= 0.58 + 0.78 * rg * (0.6 + 0.4 * ridged(x / 640 + 5, N / 640, 3)); }
+    if (mt > 25) { const rg = ridged(x / 1500, N / 1500, 4); mt *= 0.74 + 0.46 * rg * (0.72 + 0.28 * ridged(x / 640 + 5, N / 640, 3)); }
     macro[q] = base + mt;
   }
   // urban density
@@ -238,7 +238,7 @@ export function heightAt(x, z) {
   if (d <= 0) h = Math.max(-14, d * 0.045 - 0.25);
   else {
     const m = cubic(macro, x, N), amp = 1.2 + Math.max(0, m - 60) * 0.075;
-    let land = m + fbm(x / 420, N / 420, 4) * amp * 1.6 + (m > 180 ? (ridged(x / 330, N / 330, 3) - 0.5) * amp * 0.9 : 0);
+    let land = m + fbm(x / 420, N / 420, 4) * amp * 1.6 + (m > 180 ? (ridged(x / 410, N / 410, 3) - 0.5) * amp * 0.62 : 0);
     const steep = smooth(70, 260, m), reach = lerp(620, 170, steep);
     h = 0.15 + Math.min(d, 46) * 0.045 + land * smooth(18, reach, d);
   }

@@ -2,7 +2,7 @@
 import { clamp, damp } from '../core/math.js';
 
 export const KEYS = {
-  KeyG: 'gear', KeyF: 'flapsDown', KeyB: 'parking', KeyT: 'auto', KeyV: 'cockpit', KeyC: 'camera', KeyH: 'guides', KeyJ: 'hud', KeyM: 'map', KeyN: 'skip', KeyP: 'action', Enter: 'action',
+  KeyG: 'gear', KeyF: 'flapsDown', KeyB: 'parking', KeyT: 'auto', KeyV: 'cockpit', KeyC: 'camera', KeyJ: 'hud', KeyM: 'map', KeyN: 'skip', KeyP: 'action', Enter: 'action',
   KeyL: 'lights', KeyX: 'spoiler', KeyK: 'copilot', KeyZ: 'warp', KeyO: 'nextDest', Escape: 'pause', Tab: 'map',
   Digit1: 'cam0', Digit2: 'cam1', Digit3: 'cam2', Digit4: 'cam3', Digit5: 'cam4', Digit6: 'cam5',
 };
@@ -24,7 +24,7 @@ export class Input {
   /** Read devices into smoothed axes. pitch + = nose up, roll + = right */
   poll(dt) {
     const k = (...c) => this.k(...c), inv = this.invert ? -1 : 1, a = this.ax; let pitch = (k('ArrowDown', 'Numpad5', 'Numpad2') - k('ArrowUp', 'Numpad8')) * inv, roll = k('KeyD', 'ArrowRight', 'Numpad6') - k('KeyA', 'ArrowLeft', 'Numpad4'), yaw = k('KeyE') - k('KeyQ'), thr = k('KeyW', 'PageUp') - k('KeyS', 'PageDown'), brake = k('Space'), rev = k('KeyR'); this.keyPitch = pitch;
-    const gp = (navigator.getGamepads?.() || []).find((g) => g?.connected); if (gp) { const d = (v) => (Math.abs(v) < .14 ? 0 : (v - Math.sign(v) * .14) / .86), b = (i) => gp.buttons[i]?.value || 0; roll += d(gp.axes[0] || 0); pitch += d(gp.axes[1] || 0) * inv; this.look.dx += d(gp.axes[2] || 0) * 620 * dt; this.look.dy += d(gp.axes[3] || 0) * 420 * dt; thr += b(7) - b(6); yaw += b(5) - b(4); brake = Math.max(brake, b(6) * .6); const map = { 0: 'action', 1: 'gear', 2: 'auto', 3: 'camera', 8: 'map', 9: 'pause', 10: 'guides', 11: 'cockpit', 12: 'flapsUp', 13: 'flapsDown', 14: 'lights', 15: 'skip' }; for (const i in map) { const p = b(i) > .5; if (p && !this.pad[i]) this.on(map[i]); this.pad[i] = p; } }
+    const gp = (navigator.getGamepads?.() || []).find((g) => g?.connected); if (gp) { const d = (v) => (Math.abs(v) < .14 ? 0 : (v - Math.sign(v) * .14) / .86), b = (i) => gp.buttons[i]?.value || 0; roll += d(gp.axes[0] || 0); pitch += d(gp.axes[1] || 0) * inv; this.look.dx += d(gp.axes[2] || 0) * 620 * dt; this.look.dy += d(gp.axes[3] || 0) * 420 * dt; thr += b(7) - b(6); yaw += b(5) - b(4); brake = Math.max(brake, b(6) * .6); const map = { 0: 'action', 1: 'gear', 2: 'auto', 3: 'camera', 8: 'map', 9: 'pause', 11: 'cockpit', 12: 'flapsUp', 13: 'flapsDown', 14: 'lights', 15: 'skip' }; for (const i in map) { const p = b(i) > .5; if (p && !this.pad[i]) this.on(map[i]); this.pad[i] = p; } }
     const t = this.touch; roll += t.x; pitch += t.y * inv; thr += t.thr; brake = Math.max(brake, t.brake); const q = (n, v, r) => { a[n] = damp(a[n], clamp(v, -1, 1), v === 0 ? r * 1.5 : r, dt); if (Math.abs(a[n]) < .004) a[n] = 0; }; q('pitch', pitch, 7); q('roll', roll, 7); q('yaw', yaw, 7); a.thr = clamp(thr, -1, 1); a.brake = brake; a.rev = rev; return a;
   }
   takeLook() { const l = this.look, o = { dx: l.dx, dy: l.dy, wheel: l.wheel, drag: l.drag }; l.dx = l.dy = l.wheel = 0; return o; }

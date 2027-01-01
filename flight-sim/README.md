@@ -30,7 +30,7 @@ The first thing it does is build the world, which takes a few seconds.
 | N | Skip ahead to the next stage |
 | Z | Fast-forward in the cruise |
 | O | Change the next destination while at the stand |
-| H / J | Guidance lines on or off / hide the display |
+| J | Hide the display |
 | K | Copilot works the gear and flaps |
 | Esc | Pause, weather, time of day, graphics, volume |
 
@@ -39,10 +39,10 @@ A gamepad and touch screens work too.
 ## A flight
 
 1. **Board.** Stairs, baggage belts, the fuel truck and catering work around the aircraft. The panel counts passengers and bags. A full turnaround takes about 95 seconds.
-2. **Push back and taxi.** Follow the green line. The map shows the turns and the taxiway letters.
+2. **Push back and taxi.** Follow the green route on the map. It shows the turns, the taxiway letters and your stand.
 3. **Take off.** Hold W, then ↓ when prompted.
 4. **Cruise.** Follow the magenta line on the map. The bar beside the map shows your height against the target height.
-5. **Land.** Fly through the green gates. The map says which way to turn and whether you are high or low.
+5. **Land.** Line up with the cone on the map. It says which way to turn and whether you are high or low.
 6. **Taxi in.** The map names your stand and draws the way there.
 
 "Assisted" flying holds your speed, settles you on the centreline and softens the touchdown. "Hands-on" turns that off.
