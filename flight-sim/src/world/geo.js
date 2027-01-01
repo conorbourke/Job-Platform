@@ -167,9 +167,10 @@ export function buildGeo() {
     if (d < -600) { macro[q] = 0; continue; }
     const far = sat(d / 5000);
     let base = 9 + 46 * (1 - Math.exp(-Math.max(d, 0) / 2600)) + 26 * (fbm(x / 5200, N / 5200, 3) + 0.25) * far + 14 * fbm(x / 1300 + 7, N / 1300, 2) * sat(d / 900);
-    let mt = 0;
-    for (let k = 0; k < peaks.length; k++) { const p = peaks[k], dx = x - p[0], dN = N - p[1], r2 = (dx * dx + dN * dN) / (p[3] * p[3]); if (r2 < 9) { const g = Math.exp(-r2 * 1.35) * 0.72 + Math.exp(-r2 * 7) * 0.28; mt = Math.max(mt, p[2] * g) + Math.min(mt, p[2] * g) * 0.22; } }
-    if (mt > 25) { const rg = ridged(x / 1500, N / 1500, 4); mt *= 0.74 + 0.5 * rg; }
+    let mt = 0; const wx = x + fbm(x / 2300 + 3, N / 2300, 4) * 1900, wN = N + fbm(x / 2300, N / 2300 + 9, 4) * 1900;
+    for (let k = 0; k < peaks.length; k++) { const p = peaks[k], dx = wx - p[0], dN = wN - p[1], r2 = (dx * dx + dN * dN) / (p[3] * p[3]); if (r2 < 9) { const g = Math.exp(-r2 * 1.35) * 0.72 + Math.exp(-r2 * 7) * 0.28; mt += (p[2] * g) ** 2; } }
+    mt = Math.sqrt(mt);
+    if (mt > 25) { const rg = ridged(x / 1500, N / 1500, 4); mt *= 0.58 + 0.78 * rg * (0.6 + 0.4 * ridged(x / 640 + 5, N / 640, 3)); }
     macro[q] = base + mt;
   }
   // urban density

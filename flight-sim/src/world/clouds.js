@@ -32,7 +32,7 @@ float cov(vec2 xz){ return atmoCover(xz); }
 float density(vec3 p, float hi){ float h=(p.y-uCld.y)/(uCld.z-uCld.y); if(h<0.||h>1.) return 0.; float c=cov(p.xz); if(c<.02) return 0.;
   vec3 q=p+vec3(uCldOff.x,0.,uCldOff.y); float top=.35+.65*c; float g=smoothstep(0.,.10,h)*smoothstep(top,top*.45,h); g=mix(g,smoothstep(0.,.05,h)*smoothstep(1.,.7,h),uHaze.w);
   vec4 n=textureLod(tVol,q/vec3(5200.,4200.,5200.),0.); float d=n.r*1.15-(1.-c*g*1.05); if(d<=0.) return 0.;
-  if(hi>.01){ float e=textureLod(tVol,q/930.+vec3(0.,uTime*.0012,0.),0.).g*.65+textureLod(tVol,q/330.,0.).g*.35; d-=(1.-e)*.24*hi*(1.-smoothstep(.0,.55,d)); }
+  if(hi>.01){ float e=textureLod(tVol,q/930.+vec3(0.,uTime*.0012,0.),0.).g*.65+textureLod(tVol,q/290.,0.).g*.35; d-=(1.-e)*.36*hi*(1.-smoothstep(.0,.62,d)); }
   return max(d,0.)*uDens; }
 float hg(float m,float g){ float g2=g*g; return .0795775*(1.-g2)/pow(1.+g2-2.*g*m,1.5); }
 void main(){
@@ -46,28 +46,37 @@ void main(){
   float jit=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))+uCirc);
   float span=(uCld.z-uCld.y); float st=max((t1-t0)/float(STEPS),min(span/22.,90.)); float t=t0; float T=1.; vec3 C=vec3(0.); float wd=0.,ws=0.;
   float grow=1.+.9/float(STEPS); float base=min(st,span/16.); float lenReach=base*(pow(1.055,float(STEPS))-1.)/.055; float scale=max(1.,(t1-t0)/lenReach); float stp=base*scale;
-  for(int i=0;i<STEPS;i++){ if(t>t1||T<.02) break; vec3 p=ro+rd*min(t+stp*jit,t1); float d=density(p,1.-smoothstep(2500.,11000.,t));
-    if(d>.001){ float od=0.; float ls=70.; vec3 lp=p; for(int k=0;k<LSTEPS;k++){ lp+=uLDir*ls; od+=density(lp,0.)*ls; ls*=1.7; }
-      float h=clamp((p.y-uCld.y)/span,0.,1.); float ex=d*.052; float bt=exp(-od*.030)*.72+exp(-od*.0075)*.28; float pw=1.-.6*exp(-d*9.);
-      vec3 L=uSunC*ph*bt*pw*3.9+mix(uAmbB,uAmbT,h*.8+.2)*(.55+.45*h)+vec3(.8,.85,1.)*uFlash*exp(-length(p.xz-ro.xz)*.0001);
-      float tr=exp(-ex*stp); C+=T*(1.-tr)*L; wd+=T*(1.-tr)*t; ws+=T*(1.-tr); T*=tr; }
-    t+=stp; stp*=1.055; }
+  bool fine=false; int em=0; t+=stp*jit;
+  for(int i=0;i<STEPS+STEPS/2;i++){ if(t>t1||T<.02) break; vec3 p=ro+rd*t; float ds=stp*(fine?.25:1.); float d=density(p,1.-smoothstep(6000.,24000.,t)*.8);
+    if(!fine){ if(d>.001){ fine=true; em=0; t=max(t0,t-stp*.75); } else { t+=stp; stp*=1.055; } continue; }
+    if(d>.001){ em=0; float od=0.; float ls=70.; vec3 lp=p; for(int k=0;k<LSTEPS;k++){ lp+=uLDir*ls; od+=density(lp,0.)*ls; ls*=1.7; }
+      float h=clamp((p.y-uCld.y)/span,0.,1.); float ex=d*.040; float bt=exp(-od*.030)*.72+exp(-od*.0075)*.28; float pw=1.-.6*exp(-d*9.);
+      vec3 L=uSunC*ph*bt*pw*4.6+mix(uAmbB,uAmbT,h*.8+.2)*(.42+.58*h)+vec3(.8,.85,1.)*uFlash*exp(-length(p.xz-ro.xz)*.0001);
+      float tr=exp(-ex*ds); C+=T*(1.-tr)*L; wd+=T*(1.-tr)*t; ws+=T*(1.-tr); T*=tr; } else if(++em>5) fine=false;
+    t+=ds; stp*=fine?1.012:1.; }
   if(ws>0.){ vec3 rel=rd*(wd/ws); vec3 f=atmoFog(C/max(ws,1e-4),rel); C=f*ws; }
   gl_FragColor=vec4(C,T); }`;
+
+const RS = /* glsl */`precision highp float; varying vec2 vUv; ${ATMO_GLSL} uniform sampler2D tCur,tHis; uniform mat4 uIP,uCW,uPVP; uniform vec2 uPx; uniform float uRev,uK;
+void main(){ vec4 c=texture2D(tCur,vUv), m1=c, m2=c*c, bl=c*.25; for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ if(x==0&&y==0) continue; vec4 s=texture2D(tCur,vUv+vec2(x,y)*uPx); m1+=s; m2+=s*s; bl+=s*((x==0||y==0)?.125:.0625); } m1/=9.; vec4 sd=sqrt(max(m2/9.-m1*m1,0.))*1.6+.004;
+  vec4 vp=uIP*vec4(vUv*2.-1.,uRev>.5?.5:0.,1.); vec3 rd=normalize(mat3(uCW)*(vp.xyz/vp.w)), ro=uCW[3].xyz; float mid=(uCld.y+uCld.z)*.5-ro.y; float D=clamp(mid/(abs(rd.y)<.01?.01*sign(rd.y+1e-6):rd.y),1500.,40000.); vec4 q=uPVP*vec4(ro+rd*D,1.); vec2 uv=q.xy/q.w*.5+.5; float k=uK; if(q.w<=0.||uv.x<0.||uv.y<0.||uv.x>1.||uv.y>1.) k=0.; vec4 h=clamp(texture2D(tHis,uv),m1-sd,m1+sd); gl_FragColor=mix(bl,h,k); }`;
 
 export class Clouds {
   constructor(q) {
     this.pass = new FSPass(FS, { ...atmoUniforms, tDepth: { value: null }, tVol: { value: bakeNoise() }, uIP: { value: new THREE.Matrix4() }, uCW: { value: new THREE.Matrix4() }, uSunC: { value: new THREE.Color() }, uAmbT: { value: new THREE.Color() }, uAmbB: { value: new THREE.Color() }, uLDir: { value: new THREE.Vector3() }, uRes: { value: new THREE.Vector2() }, uRev: { value: 1 }, uNear: { value: 1 }, uFar: { value: 1 }, uTime: { value: 0 }, uFlash: { value: 0 }, uDens: { value: 1 }, uCirc: { value: 0 } },
       { defines: { STEPS: q.cloudSteps, LSTEPS: q.cloudLight } });
-    this.rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
+    const mk = () => new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
+    this.raw = mk(); this.rt = mk(); this.old = mk(); this.pvp = new THREE.Matrix4(); this.n = 0; this.last = -1;
+    this.res = new FSPass(RS, { ...atmoUniforms, tCur: { value: null }, tHis: { value: null }, uIP: { value: new THREE.Matrix4() }, uCW: { value: new THREE.Matrix4() }, uPVP: { value: new THREE.Matrix4() }, uPx: { value: new THREE.Vector2() }, uRev: { value: 1 }, uK: { value: 0 } });
   }
   setQuality(q) { this.pass.mat.defines.STEPS = q.cloudSteps; this.pass.mat.defines.LSTEPS = q.cloudLight; this.pass.mat.needsUpdate = true; }
-  resize(w, h, s) { this.rt.setSize(Math.max(8, Math.floor(w * s)), Math.max(8, Math.floor(h * s))); }
+  resize(w, h, s) { for (const t of [this.raw, this.rt, this.old]) t.setSize(Math.max(8, Math.floor(w * s)), Math.max(8, Math.floor(h * s))); this.n = 0; }
   render(r, cam, depth, sky, wx, time, rev, flash) {
     const u = this.pass.mat.uniforms, day = 1 - sky.night; u.tDepth.value = depth; u.uIP.value.copy(cam.projectionMatrixInverse); u.uCW.value.copy(cam.matrixWorld); u.uNear.value = cam.near; u.uFar.value = cam.far; u.uRev.value = rev ? 1 : 0; u.uTime.value = time; u.uFlash.value = flash; u.uDens.value = wx.density;
     u.uSunC.value.copy(sky.lightColor).multiplyScalar(sky.lightI / (1 - wx.overcast * 0.55)); u.uLDir.value.copy(sky.lightDir);
     const g = atmoUniforms.uGrey.value; u.uAmbT.value.setRGB(0.40, 0.55, 0.82).multiplyScalar(0.95 * day * day + 0.012).lerp(g, 0.35); u.uAmbB.value.copy(g).multiplyScalar(0.62 - 0.2 * wx.dark);
-    u.uCirc.value = (time * 7.13) % 1;
-    this.pass.render(r, this.rt);
+    u.uCirc.value = (this.n * .61803) % 1;
+    this.pass.render(r, this.raw);
+    const v = this.res.mat.uniforms, t = this.old; this.old = this.rt; this.rt = t; v.tCur.value = this.raw.texture; v.tHis.value = this.old.texture; v.uIP.value.copy(cam.projectionMatrixInverse); v.uCW.value.copy(cam.matrixWorld); v.uPVP.value.copy(this.pvp); v.uPx.value.set(1 / this.raw.width, 1 / this.raw.height); v.uRev.value = rev ? 1 : 0; v.uK.value = this.n ? .88 : 0; this.res.render(r, this.rt); this.pvp.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); this.n++;
   }
 }

@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { heightAt, BX, BN, W, H, CELL, WORLD, cls, urban, TILE, WARP_AMP, WARP_SCALE, bakeLinesTexture, L } from './geo.js';
 import { clamp, sat } from '../core/math.js';
 import { bindAtmo } from './atmosphere.js';
+import { detailTexture, DETAIL_GLSL } from './detail.js';
 
 const RES = 32;
 const IDX = (() => { const n = RES + 3, a = []; for (let j = 0; j < n - 1; j++) for (let i = 0; i < n - 1; i++) { const q = j * n + i; if ((i + j) & 1) a.push(q, q + n, q + 1, q + 1, q + n, q + n + 1); else a.push(q, q + n, q + n + 1, q, q + n + 1, q + 1); } return new THREE.BufferAttribute(new Uint16Array(a), 1); })();
@@ -12,11 +13,11 @@ export function makeTerrainMaterial(ground, tex) {
   const ct = new THREE.DataTexture(cd, W, H, THREE.RGBAFormat); ct.minFilter = ct.magFilter = THREE.NearestFilter; ct.needsUpdate = true;
   const ln = bakeLinesTexture(); const lt = new THREE.DataTexture(ln.data, ln.w, ln.h, THREE.RGBAFormat); lt.minFilter = lt.magFilter = THREE.LinearFilter; lt.needsUpdate = true;
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 });
-  m.userData.u = { tGround: { value: ground }, tCls: { value: ct }, tLines: { value: lt }, uWet: { value: 0 }, uTime: { value: 0 } };
+  m.userData.u = { tGround: { value: ground }, tCls: { value: ct }, tLines: { value: lt }, uWet: { value: 0 }, uTime: { value: 0 }, tDet: { value: detailTexture() } };
   m.onBeforeCompile = (s) => { bindAtmo(s); Object.assign(s.uniforms, m.userData.u);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; varying vec3 vNw;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=(modelMatrix*vec4(position,1.)).xyz; vNw=normal;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vW; varying vec3 vNw; precision highp sampler2DArray; uniform sampler2DArray tGround; uniform sampler2D tCls, tLines; uniform float uWet,uTime; float gRough, gGlow, gWater; vec3 gBump;`)
+      varying vec3 vW; varying vec3 vNw; ${DETAIL_GLSL} uniform sampler2DArray tGround; vec2 gDN; uniform sampler2D tCls, tLines; uniform float uWet,uTime; float gRough, gGlow, gWater; vec3 gBump;`)
       .replace('#include <map_fragment>', `
       { vec2 p=vec2(vW.x,-vW.z); vec2 nuv=p/${WARP_SCALE.toFixed(1)}; vec4 wn=textureLod(uNoise,nuv,0.); vec2 wp=p+(wn.rg-.5)*${WARP_AMP.toFixed(1)}; vec2 cuv=(wp-vec2(${BX}.,${BN}.))/${CELL}.; vec2 csz=vec2(${W}.,${H}.);
         vec4 ci=texelFetch(tCls,ivec2(clamp(floor(cuv),vec2(0.),csz-1.)),0); float layer=floor(ci.r*255.+.5);
@@ -24,7 +25,7 @@ export function makeTerrainMaterial(ground, tex) {
         vec3 alb=g.rgb; gGlow=g.a; gRough=.95; gWater=0.; gBump=vec3(0.);
         float mac=texture2D(uNoise,p/5300.).r, mac2=texture2D(uNoise,p/890.).a; alb*=mix(.68,1.08,mac)*mix(.88,1.10,mac2); alb=mix(alb,alb*vec3(1.10,1.02,.86),smoothstep(.45,.8,texture2D(uNoise,p/9100.+.4).g)*.7);
         // close-up grass and grit
-        float near1=1.-smoothstep(40.,420.,dist); if(near1>0.){ float d1=texture2D(uNoise,p/7.3).b*.5+texture2D(uNoise,p/31.).a*.5; float d2=texture2D(uNoise,p/2.1).a; alb*=mix(1.,.70+.6*(d1*.5+d2*.5),near1*.85); }
+        float soil=smoothstep(-.005,.03,alb.r-alb.g); float dv0,dv1=1.; vec2 n0,n1=vec2(0.); dv0=detail(p,0.,dist,n0); if(soil>.01) dv1=detail(p,1.,dist,n1); alb*=mix(dv0,dv1,soil); gDN=mix(n0,n1,soil)*.75; alb=mix(alb,alb*vec3(1.25,1.06,.62),smoothstep(.95,1.5,dv0)*(1.-soil)*.35);
         float slope=1.-normalize(vNw).y; float hgt=vW.y; 
         // mountains: heather to scree and granite
         float rk=smoothstep(.16,.36,slope+(mac2-.5)*.16)*smoothstep(120.,260.,hgt); vec3 rock=mix(vec3(.17,.155,.14),vec3(.34,.325,.30),texture2D(uNoise,vec2(p.x+p.y*.3,hgt*2.2)/310.).a); alb=mix(alb,rock,rk*.85);
@@ -39,7 +40,8 @@ export function makeTerrainMaterial(ground, tex) {
         float rv=(ln.g*255.-80.)/2.; gWater=(1.-smoothstep(-aa,aa,rv))*smoothstep(.3,1.,hgt); float bank=(1.-smoothstep(0.,7.+aa,rv))*(1.-gWater); alb=mix(alb,alb*.62,bank*.8);
         if(gWater>0.){ vec3 V=normalize(vAtmoRel); vec3 N=normalize(vec3((texture2D(uNoise,p/23.+uTime*.01).rg-.5)*.10,1.).xzy); vec3 R=reflect(V,N); R.y=abs(R.y); float F=.02+.98*pow(1.-max(0.,-dot(V,N)),5.); alb=mix(alb,vec3(.018,.028,.022),gWater); gRough=mix(gRough,1.,gWater); gBump=atmoSky(R)*F*gWater; }
         alb*=1.-.28*uWet*(1.-gWater); gRough=mix(gRough,.55,uWet*.6);
-        diffuseColor.rgb*=alb; }`)
+        gDN*=1.-minor-mway*(1.-minor); diffuseColor.rgb*=alb; }`)
+      .replace('#include <normal_fragment_maps>', 'normal=normalize(mat3(viewMatrix)*normalize(normalize(vNw)+vec3(gDN.x,0.,gDN.y)));')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=gRough;')
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=gBump+vec3(1.,.66,.32)*gGlow*gGlow*uNight*.17;');
   };

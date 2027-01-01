@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { SunLight } from 'three/addons/lights/SunLight.js';
 import { SunLightShadow } from './SunShadow.js';
 import { installAtmosphere, Sky, atmoUniforms } from '../world/atmosphere.js';
+import { FarShadow } from './FarShadow.js';
 import { Clouds } from '../world/clouds.js';
 import { Post } from '../fx/post.js';
 
@@ -20,10 +21,10 @@ export class Engine {
     this.hemi = new THREE.HemisphereLight(0xffffff, 0x888888, 0); this.scene.add(this.hemi);
     this.ckSun = new THREE.DirectionalLight(0xffffff, 3); this.ckSun.castShadow = true; this.ckSun.shadow.mapSize.set(1024, 1024); const sc = this.ckSun.shadow.camera; sc.left = sc.bottom = -2.2; sc.right = sc.top = 2.2; sc.near = .1; sc.far = 12; this.ckSun.shadow.normalBias = .012; this.ckSun.shadow.radius = 2; this.ckScene.add(this.ckSun, this.ckSun.target);
     this.ckAmb = new THREE.HemisphereLight(0xffffff, 0x555555, 0); this.ckScene.add(this.ckAmb);
-    this.clouds = new Clouds(q); this.post = new Post(r, this.rev); this.scale = 1; this.cockpitOn = false; this.wet = 0; this.black = 0; this.flash = 0; this.v = new THREE.Vector3();
+    this.far = new FarShadow(); this.far.hide.push(this.sky.mesh); this.far.set(q.farShadow, q.farHalf); this.clouds = new Clouds(q); this.post = new Post(r, this.rev); this.scale = 1; this.cockpitOn = false; this.wet = 0; this.black = 0; this.flash = 0; this.v = new THREE.Vector3();
     this.resize();
   }
-  setQuality(q) { this.q = q; this.sun.shadow.mapSize.set(q.shadow, q.shadow); this.sun.shadow.camera.far = q.shadowFar; this.sun.shadow.map?.dispose(); this.sun.shadow.map = null; this.clouds.setQuality(q); this.resize(); }
+  setQuality(q) { this.q = q; this.sun.shadow.mapSize.set(q.shadow, q.shadow); this.sun.shadow.camera.far = q.shadowFar; this.sun.shadow.map?.dispose(); this.sun.shadow.map = null; this.clouds.setQuality(q); this.far.set(q.farShadow, q.farHalf); this.resize(); }
   resize() { const w = innerWidth, h = innerHeight, k = Math.min(devicePixelRatio || 1, this.q.maxPR) * this.q.rtScale * this.scale, W = Math.max(64, Math.round(w * k)), Hh = Math.max(64, Math.round(h * k)); if (W === this.W && Hh === this.Hh && this.sm === this.q.msaa) return; this.W = W; this.Hh = Hh; this.sm = this.q.msaa; this.r.setSize(W, Hh, false); this.post.build(W, Hh, this.q.msaa); this.clouds.resize(W, Hh, this.q.cloudScale); for (const c of [this.cam, this.ckCam]) { c.aspect = w / h; c.updateProjectionMatrix(); } }
   render(time, hours, wx, dt) {
     const r = this.r, cam = this.cam; r.info.reset(); cam.updateMatrixWorld();
@@ -31,7 +32,9 @@ export class Engine {
     this.sun.position.copy(s.lightDir).multiplyScalar(1000); this.sun.color.copy(s.lightColor); this.sun.intensity = s.lightI;
     const g = atmoUniforms.uGrey.value; this.hemi.intensity = 1; this.hemi.color.setRGB(g.r, g.g, g.b).multiplyScalar(wx.overcast * 1.5 + .05); this.hemi.groundColor.copy(this.hemi.color).multiplyScalar(.5);
     atmoUniforms.uCldOff.value.z = time;
+    if (wx.overcast < .7 && !this.noFar) this.far.update(r, this.scene, cam, s.lightDir, this.q.shadowFar, dt, this.forceFar); else atmoUniforms.uFarP.value.z = 0;
     r.setRenderTarget(this.post.scene); r.clear(); r.render(this.scene, cam);
+    if (this.q.ao) this.post.ao(cam);
     const useCl = wx.cover > .02; if (useCl) this.clouds.render(r, cam, this.post.scene.depthTexture, s, wx, time, this.rev, this.flash);
     if (this.cockpitOn) { const k = this.ckCam; k.fov = cam.fov; k.updateProjectionMatrix(); r.setRenderTarget(this.post.cockpit); r.setClearColor(0, 0); r.clear(); r.render(this.ckScene, k); }
     const p = this.v.copy(s.sunDir).multiplyScalar(1e5).add(cam.position).project(cam); const front = s.sunDir.dot(cam.getWorldDirection(new THREE.Vector3())) > 0; const vis = front && s.sunEl > -.01 ? (1 - wx.overcast) * (this.sunVis ?? 1) : 0;
