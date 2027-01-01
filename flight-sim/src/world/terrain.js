@@ -1,0 +1,78 @@
+// Quadtree LOD terrain with a splat shader (warped class lookup -> tile array) plus motorways, rivers and beaches from distance fields.
+import * as THREE from 'three';
+import { heightAt, BX, BN, W, H, CELL, WORLD, cls, urban, TILE, WARP_AMP, WARP_SCALE, bakeLinesTexture, L } from './geo.js';
+import { clamp, sat } from '../core/math.js';
+import { bindAtmo } from './atmosphere.js';
+
+const RES = 32;
+const IDX = (() => { const n = RES + 3, a = []; for (let j = 0; j < n - 1; j++) for (let i = 0; i < n - 1; i++) { const q = j * n + i; if ((i + j) & 1) a.push(q, q + n, q + 1, q + 1, q + n, q + n + 1); else a.push(q, q + n, q + n + 1, q, q + n + 1, q + 1); } return new THREE.BufferAttribute(new Uint16Array(a), 1); })();
+
+export function makeTerrainMaterial(ground, tex) {
+  const cd = new Uint8Array(W * H * 4); for (let i = 0; i < W * H; i++) { cd[i * 4] = cls[i]; cd[i * 4 + 1] = sat(urban[i]) * 255; cd[i * 4 + 3] = 255; }
+  const ct = new THREE.DataTexture(cd, W, H, THREE.RGBAFormat); ct.minFilter = ct.magFilter = THREE.NearestFilter; ct.needsUpdate = true;
+  const ln = bakeLinesTexture(); const lt = new THREE.DataTexture(ln.data, ln.w, ln.h, THREE.RGBAFormat); lt.minFilter = lt.magFilter = THREE.LinearFilter; lt.needsUpdate = true;
+  const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 });
+  m.userData.u = { tGround: { value: ground }, tCls: { value: ct }, tLines: { value: lt }, uWet: { value: 0 }, uTime: { value: 0 } };
+  m.onBeforeCompile = (s) => { bindAtmo(s); Object.assign(s.uniforms, m.userData.u);
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; varying vec3 vNw;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=(modelMatrix*vec4(position,1.)).xyz; vNw=normal;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec3 vW; varying vec3 vNw; precision highp sampler2DArray; uniform sampler2DArray tGround; uniform sampler2D tCls, tLines; uniform float uWet,uTime; float gRough, gGlow, gWater; vec3 gBump;`)
+      .replace('#include <map_fragment>', `
+      { vec2 p=vec2(vW.x,-vW.z); vec2 nuv=p/${WARP_SCALE.toFixed(1)}; vec4 wn=textureLod(uNoise,nuv,0.); vec2 wp=p+(wn.rg-.5)*${WARP_AMP.toFixed(1)}; vec2 cuv=(wp-vec2(${BX}.,${BN}.))/${CELL}.; vec2 csz=vec2(${W}.,${H}.);
+        vec4 ci=texelFetch(tCls,ivec2(clamp(floor(cuv),vec2(0.),csz-1.)),0); float layer=floor(ci.r*255.+.5);
+        vec2 guv=p/${TILE}.; vec4 g=texture(tGround,vec3(guv,layer)); float dist=length(vAtmoRel); float fw=max(fwidth(p.x),fwidth(p.y));
+        vec3 alb=g.rgb; gGlow=g.a; gRough=.95; gWater=0.; gBump=vec3(0.);
+        float mac=texture2D(uNoise,p/5300.).r, mac2=texture2D(uNoise,p/890.).a; alb*=mix(.68,1.08,mac)*mix(.88,1.10,mac2); alb=mix(alb,alb*vec3(1.10,1.02,.86),smoothstep(.45,.8,texture2D(uNoise,p/9100.+.4).g)*.7);
+        // close-up grass and grit
+        float near1=1.-smoothstep(40.,420.,dist); if(near1>0.){ float d1=texture2D(uNoise,p/7.3).b*.5+texture2D(uNoise,p/31.).a*.5; float d2=texture2D(uNoise,p/2.1).a; alb*=mix(1.,.70+.6*(d1*.5+d2*.5),near1*.85); }
+        float slope=1.-normalize(vNw).y; float hgt=vW.y; 
+        // mountains: heather to scree and granite
+        float rk=smoothstep(.16,.36,slope+(mac2-.5)*.16)*smoothstep(120.,260.,hgt); vec3 rock=mix(vec3(.17,.155,.14),vec3(.34,.325,.30),texture2D(uNoise,vec2(p.x+p.y*.3,hgt*2.2)/310.).a); alb=mix(alb,rock,rk*.85);
+        alb=mix(alb,vec3(.20,.17,.115)*mix(.7,1.3,mac2),smoothstep(430.,640.,hgt)*.5);
+        // shore
+        float bn=(mac2-.5)*1.6; float sand=(1.-smoothstep(1.7,3.1,hgt+bn*.7))*(1.-smoothstep(.18,.3,slope)); if(layer<5.5||layer>12.5) { alb=mix(alb,vec3(.50,.43,.31)*mix(.85,1.1,mac2),sand*(layer>12.5?0.:1.)); gGlow*=1.-sand; } alb=mix(alb,alb*.45,1.-smoothstep(.25,.95,hgt));
+        // distance-field lines
+        vec2 luv=(p-vec2(${BX}.,${BN}.))/vec2(${(ln.w * 24)}.,${(ln.h * 24)}.); vec4 ln=texture2D(tLines,luv); float aa=max(fw,.35);
+        float rmin=(ln.b*255.-60.)/3.; float minor=1.-smoothstep(-aa,aa,rmin); float isA=step(12.5,layer); minor*=1.-isA*step(-900.,-dist); alb=mix(alb,vec3(.115,.115,.12),minor*.95); 
+        float md=ln.r*85.; float mway=1.-smoothstep(13.-aa,13.+aa,md); if(mway>0.){ vec3 rc=vec3(.10,.10,.108)*mix(.85,1.15,mac2); float med=1.-smoothstep(1.5-aa*.3,1.5+aa,md); rc=mix(rc,vec3(.16,.19,.08),med); float lw=max(.16,aa*.55), lk=clamp(.3/aa,0.,1.); float ls=(1.-smoothstep(lw*.5,lw,abs(md-2.4)))+(1.-smoothstep(lw*.5,lw,abs(md-9.9)))+(1.-smoothstep(lw*.5,lw,abs(md-6.1)))*.6; rc=mix(rc,vec3(.72),min(ls,1.)*lk); alb=mix(alb,rc,mway); gGlow=mix(gGlow,.24+.5*exp(-md*.25),mway); gRough=mix(gRough,.75,mway);} 
+        gGlow=max(gGlow*(1.-minor),minor*.28*(ci.g+.25));
+        float rv=(ln.g*255.-80.)/2.; gWater=(1.-smoothstep(-aa,aa,rv))*smoothstep(.3,1.,hgt); float bank=(1.-smoothstep(0.,7.+aa,rv))*(1.-gWater); alb=mix(alb,alb*.62,bank*.8);
+        if(gWater>0.){ vec3 V=normalize(vAtmoRel); vec3 N=normalize(vec3((texture2D(uNoise,p/23.+uTime*.01).rg-.5)*.10,1.).xzy); vec3 R=reflect(V,N); R.y=abs(R.y); float F=.02+.98*pow(1.-max(0.,-dot(V,N)),5.); alb=mix(alb,vec3(.018,.028,.022),gWater); gRough=mix(gRough,1.,gWater); gBump=atmoSky(R)*F*gWater; }
+        alb*=1.-.28*uWet*(1.-gWater); gRough=mix(gRough,.55,uWet*.6);
+        diffuseColor.rgb*=alb; }`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=gRough;')
+      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=gBump+vec3(1.,.66,.32)*gGlow*gGlow*uNight*.17;');
+  };
+  return m;
+}
+
+export class Terrain {
+  constructor(scene, mat, q) {
+    this.scene = scene; this.mat = mat; this.nodes = new Map(); this.lod = q.terrainLod; this.queue = []; this.group = new THREE.Group(); scene.add(this.group);
+    this.cx = (WORLD.x0 + WORLD.x1) / 2; this.cz = -(WORLD.n0 + WORLD.n1) / 2; this.root = 131072 / 2; this.pool = []; this.frame = 0; this.built = 0;
+  }
+  build(x0, z0, size) {
+    const n = RES + 3, s = size / RES, hs = new Float32Array((n + 2) * (n + 2)), pos = new Float32Array(n * n * 3), nor = new Float32Array(n * n * 3), w = n + 2;
+    for (let j = 0; j < w; j++) for (let i = 0; i < w; i++) hs[j * w + i] = heightAt(x0 + (i - 2) * s, z0 + (j - 2) * s);
+    let lo = 1e9, hi = -1e9; const skirt = size * 0.03 + 4;
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const q = j * n + i, h = hs[(j + 1) * w + i + 1], edge = i === 0 || j === 0 || i === n - 1 || j === n - 1; const ci = clamp(i - 1, 0, RES), cj = clamp(j - 1, 0, RES);
+      const he = edge ? hs[(cj + 2) * w + ci + 2] - skirt : h; pos[q * 3] = ci * s; pos[q * 3 + 1] = he; pos[q * 3 + 2] = cj * s; if (!edge) { lo = Math.min(lo, h); hi = Math.max(hi, h); }
+      const a = (edge ? (cj + 2) * w + ci + 2 : (j + 1) * w + i + 1), nx = hs[a - 1] - hs[a + 1], nz = hs[a - w] - hs[a + w], l = Math.hypot(nx, 2 * s, nz); nor[q * 3] = nx / l; nor[q * 3 + 1] = 2 * s / l; nor[q * 3 + 2] = nz / l; }
+    const g = new THREE.BufferGeometry(); g.setIndex(IDX); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(size / 2, (lo + hi) / 2, size / 2), Math.hypot(size * 0.71, (hi - lo) / 2 + skirt));
+    const m = new THREE.Mesh(g, this.mat); m.position.set(x0, 0, z0); m.receiveShadow = true; m.matrixAutoUpdate = false; m.updateMatrix(); m.userData.hi = hi; m.visible = false; this.group.add(m); this.built++;
+    return m;
+  }
+  /** budget = max tiles to build this call */
+  update(cam, budget) {
+    this.frame++; const want = []; this.left = budget; const px = cam.x, py = cam.y, pz = cam.z;
+    const get = (x0, z0, size) => { const k = `${size}|${x0}|${z0}`; let n = this.nodes.get(k); if (!n) { if (this.left <= 0) return null; this.left--; n = { mesh: this.build(x0, z0, size), k }; this.nodes.set(k, n); } n.used = this.frame; return n; };
+    const visit = (x0, z0, size) => { // returns list of meshes covering this square, or null when not ready
+      const dx = Math.max(x0 - px, 0, px - x0 - size), dz = Math.max(z0 - pz, 0, pz - z0 - size), d = Math.hypot(dx, dz, Math.max(0, py - 300) * 0.8);
+      if (size > 1024 && d < size * this.lod) { const h = size / 2, parts = []; let ok = true; for (const [a, b] of [[0, 0], [h, 0], [0, h], [h, h]]) { const r = visit(x0 + a, z0 + b, h); if (!r) ok = false; else parts.push(...r); } if (ok) return parts; }
+      const n = get(x0, z0, size); return n ? [n] : null; };
+    const R = this.root, out = []; for (let j = -1; j < 1; j++) for (let i = -1; i < 1; i++) { const r = visit(this.cx + i * R, this.cz + j * R, R); if (r) out.push(...r); }
+    for (const n of this.shown || []) n.mesh.visible = false; for (const n of out) n.mesh.visible = true; this.shown = out;
+    if (this.nodes.size > 900) for (const [k, n] of this.nodes) if (this.frame - n.used > 400) { this.group.remove(n.mesh); n.mesh.geometry.dispose(); this.nodes.delete(k); }
+    return this.left;
+  }
+}
