@@ -15,7 +15,7 @@ export class FlightPanel {
     this.ball(d, 124, W - 142 - 124, H);
   }
   num(d, X, w, label, unit, v, size, tgt, diff, tol, bad) {
-    const x = this.x, cx = X + w / 2, ok = diff != null && Math.abs(diff) < tol; T(x, label, cx, 18, DIM, 14, 'center', 600); const s = v.toLocaleString('en'); T(x, s, cx, 66, bad ? RED : INK, s.length > 5 ? size - 7 : size);
+    const x = this.x, cx = X + w / 2, ok = diff != null && Math.abs(diff) < tol; T(x, label, cx, 18, DIM, 14, 'center', 600); const s = v.toLocaleString('en'); T(x, s, cx, 66, bad ? RED : INK, s.length > 5 ? size - 9 : s.length > 4 ? size - 4 : size);
     T(x, unit, cx, 99, DIM, 15, 'center', 600); if (tgt == null) return; const y = 130, t = Math.round(tgt).toLocaleString('en'), c = diff == null ? MAG : ok ? GRN : MAG; x.fillStyle = 'rgba(255,255,255,.07)'; x.beginPath(); x.roundRect(X + 10, y - 14, w - 20, 28, 6); x.fill(); x.font = `700 20px ${FN}`; const ar = diff != null && !ok, tw = x.measureText(t).width, o = (tw + 30 + (ar ? 15 : 0)) / 2; T(x, 'Set', cx - o, y + 1, DIM, 14, 'left', 600); T(x, t, cx - o + 30 + tw, y + 1, c, 20, 'right'); if (ar) tri(x, cx + o - 5, y, 5, diff < 0, c);
   }
   ball(d, X, w, H) {
