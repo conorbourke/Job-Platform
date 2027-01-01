@@ -205,13 +205,13 @@ function edgeDist(ix, x, N) { const a = ix.g.get(Math.floor(x / ix.cell) * 10000
 export const riverDist = (x, N) => edgeDist(riverSegs, x, N);   // distance to bank (<0 in water)
 export const roadDist = (x, N) => edgeDist(roadSegs, x, N);     // distance to kerb
 
-/** RGBA field for the terrain shader. R: motorway centreline distance, G: river edge, B: minor road edge. */
+/** RGBA field for the terrain shader. R: signed motorway centreline distance, A: unsigned, G: river edge, B: minor road edge. */
 export function bakeLinesTexture(res = 24) {
   const w = Math.ceil(W * CELL / res), h = Math.ceil(H * CELL / res), data = new Uint8Array(w * h * 4).fill(255), R = 90;
   const stamp = (lines, ch, enc) => { for (const r of lines) for (let k = 0; k + 1 < r.line.length; k++) { const [ax, ay] = r.line[k], [bx, by] = r.line[k + 1];
     const i0 = Math.max(0, Math.floor((Math.min(ax, bx) - R - BX) / res)), i1 = Math.min(w - 1, Math.ceil((Math.max(ax, bx) + R - BX) / res)), j0 = Math.max(0, Math.floor((Math.min(ay, by) - R - BN) / res)), j1 = Math.min(h - 1, Math.ceil((Math.max(ay, by) + R - BN) / res));
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const v = enc(segDist(BX + (i + .5) * res, BN + (j + .5) * res, ax, ay, bx, by), r), q = (j * w + i) * 4 + ch; if (v < data[q]) data[q] = v; } } };
-  stamp(roadLines.filter((r) => r.major), 0, (d) => clamp(d * 3, 0, 255));
+  { const best = new Float32Array(w * h).fill(1e9); for (const r of roadLines.filter((q) => q.major)) for (let k = 0; k + 1 < r.line.length; k++) { const [ax, ay] = r.line[k], [bx, by] = r.line[k + 1], i0 = Math.max(0, Math.floor((Math.min(ax, bx) - R - BX) / res)), i1 = Math.min(w - 1, Math.ceil((Math.max(ax, bx) + R - BX) / res)), j0 = Math.max(0, Math.floor((Math.min(ay, by) - R - BN) / res)), j1 = Math.min(h - 1, Math.ceil((Math.max(ay, by) + R - BN) / res)); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const x = BX + (i + .5) * res, y = BN + (j + .5) * res, d = segDist(x, y, ax, ay, bx, by), o = j * w + i; if (d >= best[o]) continue; best[o] = d; const s = (bx - ax) * (y - ay) - (by - ay) * (x - ax) < 0 ? -1 : 1; data[o * 4] = clamp(Math.round(128 + s * d * 3), 0, 255); data[o * 4 + 3] = clamp(Math.round(d * 3), 0, 255); } } } // signed so that the centre line survives interpolation
   stamp(riverLines, 1, (d, r) => clamp((d - r.w / 2) * 2 + 80, 0, 255));
   stamp(roadLines.filter((r) => !r.major), 2, (d, r) => clamp((d - r.w / 2) * 3 + 60, 0, 255));
   return { data, w, h };

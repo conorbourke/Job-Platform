@@ -2,8 +2,15 @@
 import * as THREE from 'three';
 import { ATMO_GLSL, atmoUniforms } from './atmosphere.js';
 import { coast, W, H, BX, BN, CELL } from './geo.js';
-import { sat } from '../core/math.js';
+import { sat, rng } from '../core/math.js';
 
+/** Tileable wave patch from a sum of directional sinusoids: rg = slope, b = height, a = crest sharpness */
+function waveTexture() {
+  const N = 256, r = rng(4242), w = []; for (let i = 0; i < 64; i++) { const k = 2 + 46 * Math.pow(i / 63, 1.5), a = (r() + r() + r() - 1.5) * 1.25; const kx = Math.round(Math.cos(a) * k), ky = Math.round(Math.sin(a) * k); if (!kx && !ky) continue; const q = Math.hypot(kx, ky); w.push([kx * Math.PI * 2 / N, ky * Math.PI * 2 / N, r() * 6.283, Math.pow(q, -1.55), q]); }
+  const H = new Float32Array(N * N), X = new Float32Array(N * N), Y = new Float32Array(N * N); let hm = 0, sm = 0; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { let h = 0, sx = 0, sy = 0; for (const [a, b, p, A] of w) { const t = a * x + b * y + p, c = Math.cos(t), s = Math.sin(t); h += A * s; sx += A * a * c; sy += A * b * c; } const o = y * N + x; H[o] = h; X[o] = sx; Y[o] = sy; hm = Math.max(hm, Math.abs(h)); sm = Math.max(sm, Math.abs(sx), Math.abs(sy)); }
+  const d = new Uint8Array(N * N * 4); for (let i = 0; i < N * N; i++) { d[i * 4] = 128 + X[i] / sm * 127; d[i * 4 + 1] = 128 + Y[i] / sm * 127; d[i * 4 + 2] = 128 + H[i] / hm * 127; const x = i % N, y = i / N | 0, lap = H[y * N + (x + 1) % N] + H[y * N + (x + N - 1) % N] + H[((y + 1) % N) * N + x] + H[((y + N - 1) % N) * N + x] - 4 * H[i]; d[i * 4 + 3] = sat(.5 - lap / hm * 5) * 255; }
+  const t = new THREE.DataTexture(d, N, N, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t;
+}
 export class Water {
   constructor(scene) {
     const d = new Uint8Array(W * H); for (let i = 0; i < d.length; i++) d[i] = sat((-coast[i] + 60) / 700) * 255;
@@ -12,17 +19,19 @@ export class Water {
     rings.forEach((r) => { for (let i = 0; i < S; i++) { const a = (i / S) * Math.PI * 2; pos.push(Math.cos(a) * r, 0, Math.sin(a) * r); } });
     for (let k = 0; k < rings.length - 1; k++) for (let i = 0; i < S; i++) { const a = k * S + i, b = k * S + (i + 1) % S; idx.push(a, b, a + S, b, b + S, a + S); }
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
-    this.mat = new THREE.ShaderMaterial({ uniforms: { ...atmoUniforms, tCoast: { value: t }, uTime: { value: 0 }, uSunC: { value: new THREE.Color() }, uL: { value: new THREE.Vector3() }, uAmb: { value: new THREE.Color() }, uRough: { value: 1 } },
+    this.mat = new THREE.ShaderMaterial({ uniforms: { ...atmoUniforms, tCoast: { value: t }, tWave: { value: waveTexture() }, uTime: { value: 0 }, uSunC: { value: new THREE.Color() }, uL: { value: new THREE.Vector3() }, uAmb: { value: new THREE.Color() }, uRough: { value: 1 } },
       vertexShader: 'varying vec3 vW; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }',
-      fragmentShader: /* glsl */`precision highp float; varying vec3 vW; ${ATMO_GLSL} uniform sampler2D tCoast; uniform float uTime,uRough; uniform vec3 uSunC,uL,uAmb;
-      vec2 nn(vec2 p,float s,vec2 v){ return texture2D(uNoise,(p+v*uTime)/s).rg-.5; }
+      fragmentShader: /* glsl */`precision highp float; varying vec3 vW; ${ATMO_GLSL} uniform sampler2D tCoast,tWave; uniform float uTime,uRough; uniform vec3 uSunC,uL,uAmb;
+      vec4 wv(vec2 p,float s,float v,float an){ float c=cos(an),sn=sin(an); vec2 q=vec2(p.x*c+p.y*sn,-p.x*sn+p.y*c); vec4 t=texture2D(tWave,(q+vec2(-v*uTime,0.))/s); vec2 g=t.xy*2.-1.; return vec4(g.x*c-g.y*sn,g.x*sn+g.y*c,t.z,t.w); }
       void main(){ vec3 rel=vW-cameraPosition; float dist=length(rel); vec3 V=rel/dist; vec2 p=vec2(vW.x,-vW.z); vec2 cu=(p-vec2(${BX}.,${BN}.))/vec2(${W * CELL}.,${H * CELL}.); float dp=texture2D(tCoast,cu).r; if(cu.x>1.||cu.y<0.||cu.y>1.) dp=1.; float shelt=mix(.35,1.,smoothstep(.0,1.,dp));
-        float fade=1./(1.+dist*.00022); vec2 n=nn(p,620.,vec2(9.,4.))*.30+nn(p,171.,vec2(-5.,6.))*.34+nn(p,47.,vec2(3.,-3.5))*.40*(1.-smoothstep(900.,6000.,dist))+nn(p,13.,vec2(-1.6,1.9))*.45*(1.-smoothstep(150.,1400.,dist)); n*=.30*uRough*shelt;
-        vec3 N=normalize(vec3(n.x,1.,-n.y)); float nv=max(dot(-V,N),.0); float F=.02+.98*pow(1.-nv,5.)*mix(1.,.62,smoothstep(500.,9000.,dist)); vec3 R=reflect(V,N); R.y=abs(R.y)+.02; R=normalize(R);
+        float n1=texture2D(uNoise,p/5200.+uTime*.0004).r, n2=texture2D(uNoise,p.yx/1900.-uTime*.0009).g; float gust=mix(.55,1.35,smoothstep(.25,.75,n1*.6+n2*.4));
+        vec4 a=wv(p,410.,11.,.35), b=wv(p,137.,6.5,-.25), d=wv(p,39.,3.6,.75), e=wv(p,11.3,1.9,-.6); vec2 n=a.xy*.26+b.xy*.34+d.xy*.42+e.xy*.40; n*=.30*uRough*shelt*gust;
+        float flat2=smoothstep(700.,9000.,dist); vec3 N=normalize(vec3(n.x,1.,-n.y)); float nv=max(dot(-V,N),.0); float F=.02+.98*pow(1.-nv,5.)*mix(.92,.56,flat2); vec3 R=reflect(V,N); R.y=abs(R.y)+.03+.10*flat2; R=normalize(R);
         vec3 refl=atmoSky(R); refl=mix(refl,uGrey,uHaze.w*.95); float sh=atmoCloudShadow(vW);
-        vec3 deep=vec3(.006,.030,.042), shal=vec3(.045,.105,.098); vec3 body=mix(shal,deep,smoothstep(.05,.55,dp)); float turb=texture2D(uNoise,p/2900.).r; body*=mix(.8,1.25,turb); vec3 irr=uSunC*max(uL.y,0.)*.32*sh+uAmb;
-        vec3 c=body*irr*2.2*(1.-F)+refl*F; vec3 Hh=normalize(uL-V); float nh=max(dot(N,Hh),0.); float a=mix(.0022,.018,smoothstep(200.,12000.,dist)); float D=a/(3.14159*pow(nh*nh*(a-1.)+1.,2.)); c+=uSunC*min(D,40.)*F*.55*sh*step(0.,uL.y);
-        float sd=(.086-dp); float w=texture2D(uNoise,p/38.+uTime*.012).r*.6+texture2D(uNoise,p/9.-uTime*.02).a*.4; float band=sin(dp*330.+uTime*.55+w*7.); float foam=smoothstep(-.075,-.0,sd)*smoothstep(.52,.75,w+.16*band); float caps=smoothstep(.80,.95,texture2D(uNoise,(p+vec2(6.,3.)*uTime)/97.).r*.5+texture2D(uNoise,(p.yx+vec2(2.,4.)*uTime)/23.).a*.35+texture2D(uNoise,p/1310.).g*.35)*smoothstep(.3,1.,dp)*uRough*.55*(1.-smoothstep(2500.,7000.,dist)); c=mix(c,(uSunC*max(uL.y,0.)*.28*sh+uAmb)*.95,clamp(foam*.8+caps*.6,0.,.85));
+        vec3 deep=vec3(.006,.030,.042), shal=vec3(.040,.098,.092); vec3 body=mix(shal,deep,smoothstep(.05,.55,dp)); body*=mix(.72,1.3,n1*.5+n2*.5); body*=1.+.5*(b.z-.5)*shelt; vec3 irr=uSunC*max(uL.y,0.)*.32*sh+uAmb;
+        vec3 c=body*irr*2.2*(1.-F)+refl*F; vec3 Hh=normalize(uL-V); float nh=max(dot(N,Hh),0.); float al=mix(.0024,.030,smoothstep(150.,12000.,dist))*mix(.8,1.3,gust); float D=al/(3.14159*pow(nh*nh*(al-1.)+1.,2.)); c+=uSunC*min(D,40.)*F*.55*sh*step(0.,uL.y);
+        float ns=texture2D(uNoise,p/61.+uTime*.006).r, nf=texture2D(uNoise,p/7.3-uTime*.013).a, sd=.086-dp; float lap=.5+.5*sin(dp*210.+uTime*.42+ns*9.); float foam=smoothstep(-.050,.0,sd)*smoothstep(.50,.80,nf*.55+ns*.25+lap*.34); foam=max(foam,smoothstep(-.010,.004,sd)*smoothstep(.25,.6,nf)*.8);
+        vec2 wp=vec2(dot(p,vec2(.94,.34)),dot(p,vec2(-.34,.94))); float str=texture2D(uNoise,(wp+vec2(4.,0.)*uTime)/vec2(23.,7.)).a; float caps=smoothstep(.70,.95,a.w*.35+b.w*.45+gust*.16)*smoothstep(.42,.78,str)*smoothstep(.3,1.,dp)*smoothstep(.85,1.7,uRough)*.75*(1.-smoothstep(3500.,9000.,dist)); c=mix(c,(uSunC*max(uL.y,0.)*.28*sh+uAmb)*.95,clamp(foam*.62+caps*.6,0.,.8));
         gl_FragColor=vec4(atmoFog(c,rel),1.); }` });
     this.mesh = new THREE.Mesh(g, this.mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = 1; scene.add(this.mesh);
   }
