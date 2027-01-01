@@ -212,7 +212,7 @@ float h21( vec2 p ){ return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758
   if ( vLat < 36.5 ) discard;
 ${WORLD_FRAG}
   float vd = length( vViewPosition ), farw = smoothstep( 25., 160., vd );
-  vec2 q = wP.xz; vec4 sw = vSplat; float base = max( 0., 1. - sw.x - sw.y - sw.z - sw.w );
+  vec2 q = wP.xz; vec4 sw = vSplat; float sws = sw.x + sw.y + sw.z + sw.w, base = smoothstep( .2, .5, 1. - sws + ( texture2D( uNoise, q * .03 ).g - .5 ) * .16 ); sw *= ( 1. - base ) / max( sws, .001 );
   #define LAY( L, S ) mix( texture( uAlb, vec3( q / S, L ) ).rgb, texture( uAlb, vec3( q / ( S * 7.3 ) + .37, L ) ).rgb, .3 + .5 * farw )
   vec3 grassC = LAY( ${TEX.grass}., 3. );
   vec2 fq = vec2( q.x * .94 + q.y * .34, -q.x * .34 + q.y * .94 ) / vec2( 170., 120. ); vec2 fc = floor( fq ); float fh = h21( fc );

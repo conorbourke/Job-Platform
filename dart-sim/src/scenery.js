@@ -106,13 +106,13 @@ export class Chunk {
         let u = 0;
         for (let i = 0; i < NP - 1; i++) {
           let L = 'ballast', t = 0xffffff, ao = 1;
-          if (under) { L = i < 4 ? 'asphalt' : ground; if (i < 4) t = 0xb8b4ae; ao = i < 3 ? 0.35 : i < 4 ? 0.7 : 1; }
+          if (under) { L = i < 3 ? 'gravel' : ground; if (i < 4) t = 0xb8b4ae; ao = i < 3 ? 0.35 : i < 4 ? 0.7 : 1; }
           else if (water) { L = Math.min(H0[i], H1[i]) > 1.2 ? 'paving' : 'gravel'; t = L === 'paving' ? 0xe0dcd4 : 0x8a8474; }
           else if (i === 0) t = 0xf4ece2; else if (i === 1) t = 0xd8d0c6; else if (i === 2) { L = 'gravel'; t = 0xc8c0b4; }
           else if (type === 'wall') { if (i === 3) { L = wallL; ao = 0.85; } else if (i === 4) { L = 'concrete'; } else L = i < 6 ? 'grass' : ground; }
           else if (type === 'rock' || type === 'tunnel') L = i < 7 ? 'rock' : 'grass';
           else if (type === 'sea') { L = i === 3 ? 'concrete' : i === 4 ? 'granite' : i === 5 ? 'rock' : 'sand'; if (i === 5) t = 0xb0aca4; }
-          else if (type === 'seaemb') { L = i === 3 ? 'gravel' : i < 6 ? (noise2(sa * 0.05, i) > 0.5 ? 'grass' : 'rock') : i === 6 ? 'rock' : 'sand'; }
+          else if (type === 'seaemb') { L = i === 3 ? 'gravel' : i < 6 ? 'grass' : i === 6 ? 'rock' : 'sand'; }
           else if (type === 'cut' || type === 'emb') L = i < 7 ? 'grass' : ground; else L = i < 5 && !PAVED.has(lu) ? 'grass' : i < 4 ? 'gravel' : ground;
           const d0 = Math.min(lm, D0[i]), d1 = Math.min(lm, D0[i + 1]), e0 = Math.min(lm, D1[i]), e1 = Math.min(lm, D1[i + 1]), len = Math.hypot(D0[i + 1] - D0[i], H0[i + 1] - H0[i]);
           if (d1 - d0 < 0.005 && e1 - e0 < 0.005 && len < 0.05) { u += len; continue; }
@@ -121,7 +121,9 @@ export class Chunk {
           // endpoints may have different lateral offsets at either end, so build the quad directly
           const q = [P.at(sa, side * d0, {}), P.at(sa, side * d1, {}), P.at(sb, side * e1, {}), P.at(sb, side * e0, {})], uv = [u / b.tw, (u + len) / b.tw, sa / b.th, sb / b.th]; b.frame(0, 0, 0);
           const lift = P.name === 'A' && i < 3 && sa < JN_S + 300 ? -0.02 : 0;
-          if (side > 0) b.quad(q[0].x, H0[i] + lift, q[0].z, q[1].x, H0[i + 1] + lift, q[1].z, q[2].x, H1[i + 1] + lift, q[2].z, q[3].x, H1[i] + lift, q[3].z, uv[0], uv[2], uv[1], uv[3]);
+          // on steep faces the courses of brick and stone must run along the track, so the texture is turned a quarter
+          if (L === 'rock' || L === 'granite' || L === 'brickbrown') { const y = [H0[i], H0[i + 1], H1[i + 1], H1[i]], o = side > 0 ? [3, 0, 1, 2] : [0, 3, 2, 1], s2 = side > 0 ? [sb, sa] : [sa, sb]; b.quad(...o.flatMap((k2) => [q[k2].x, y[k2], q[k2].z]), s2[0] / b.tw, u / b.th, s2[1] / b.tw, (u + len) / b.th); }
+          else if (side > 0) b.quad(q[0].x, H0[i] + lift, q[0].z, q[1].x, H0[i + 1] + lift, q[1].z, q[2].x, H1[i + 1] + lift, q[2].z, q[3].x, H1[i] + lift, q[3].z, uv[0], uv[2], uv[1], uv[3]);
           else b.quad(q[1].x, H0[i + 1] + lift, q[1].z, q[0].x, H0[i] + lift, q[0].z, q[3].x, H1[i] + lift, q[3].z, q[2].x, H1[i + 1] + lift, q[2].z, uv[1], uv[2], uv[0], uv[3]);
           u += len;
           // dense grass: recorded as instances, drawn only close to the camera
@@ -362,7 +364,7 @@ export class Chunk {
   livestock(side, a, e, R) { const { P, b } = this; if (hash2(Math.round(a / 200), 77) > 0.55) return; const cow = R.chance(0.4), cs = R.range(a, e), cd = R.range(40, 110); for (let i = 0; i < 14; i++) { const s = cs + R.range(-25, 25), d = side * (cd + R.range(-18, 18)); this.tf(b, s, d, groundAt(P, s, d)); b.sub(0, 0, 0, R.range(0, 6)); if (cow) { b.m('plain', R.pick([0x2a2422, 0x6a3a22, 0xd8d0c4])); b.ball(0, 1.05, 0, 0.5, 7, 5, 0.9); b.box(-0.9, 0.65, -0.32, 0.9, 1.4, 0.32, 63); b.ball(1.15, 1.3, 0, 0.27, 6, 4); for (const q of [[-0.7, -0.2], [-0.7, 0.2], [0.7, -0.2], [0.7, 0.2]]) b.box(q[0] - 0.08, 0, q[1] - 0.08, q[0] + 0.08, 0.7, q[1] + 0.08, 15); } else { b.m('dash', 0xffffff); b.ball(0, 0.62, 0, 0.42, 7, 5, 0.85); b.ball(0.22, 0.62, 0, 0.38, 7, 5, 0.85); b.m('plain', 0x22201e); b.ball(0.68, 0.8, 0, 0.15, 6, 4); for (const q of [[-0.25, -0.12], [-0.25, 0.12], [0.35, -0.12], [0.35, 0.12]]) b.box(q[0] - 0.04, 0, q[1] - 0.04, q[0] + 0.04, 0.4, q[1] + 0.04, 15); } } }
   marsh(side, a, e, R) {
     const { P, b, c } = this; for (let i = 0; i < ((e - a) / 100) * 7; i++) { const s = R.range(a, e), d = side * R.range(20, 76), r = R.range(5, 14); this.tf(b, s, d, groundAt(P, s, d) + 0.05); b.m('f_terminal', 0x8a9a9a, 0); b.m('marble', 0x4a5a5c); b.cyl(0, -0.3, 0, r, 0, r, 16); }
-    for (let i = 0; i < ((e - a) / 100) * 110; i++) { const s = R.range(a, e), d = side * R.range(13, 80), o = P.at(s, d, {}); c.m('reeds', R.pick([0xffffff, 0xe8f0d0])); c.ta = 255; c.ao(0.6, 1); c.frame(o.x, groundAt(P, s, d) - 0.1, o.z); c.card(0, 0, 0, R.range(1.6, 3.2), R.range(1.2, 2), R.range(0, 3), 1, 110, 0.5); }
+    for (let i = 0; i < ((e - a) / 100) * 210; i++) { const s = R.range(a, e), d = side * R.range(13, 80), o = P.at(s, d, {}); if (noise2(s * 0.05 + 7, d * 0.07) < 0.42) continue; c.m('reeds', R.pick([0xffffff, 0xe8f0d0])); c.ta = 255; c.ao(0.6, 1); c.frame(o.x, groundAt(P, s, d) - 0.1, o.z); c.card(0, 0, 0, R.range(1.6, 3.2), R.range(1.2, 2), R.range(0, 3), 1, 110, 0.5); }
     this.road(side * 92, a, e, 'town', {}); for (const row of [['terr', 101, -1, 6.2, 10]]) this.row(side, 'victorian', row, a, e, a, e, 'grade');
   }
   harbour(side, a, e, R) {

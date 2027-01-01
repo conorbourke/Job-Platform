@@ -83,7 +83,7 @@ float H0=900.;
 float remap(float v,float a,float b){ return clamp((v-a)/(b-a),0.,1.); }
 float dens(vec3 p,float hf,bool hi){
   vec3 q=p+vec3(uT*9.,0.,uT*5.); float n=texture(uN3,vec3(q.x,p.y*1.5,q.z)/9000.).r; float n2=texture(uN3,vec3(q.x,p.y,q.z)/31000.+.37).r;
-  float cov=uCov+(n2-.5)*.75*(1.-uGrey); float shape=smoothstep(0.,.12,hf)*smoothstep(1.,.35,hf);
+  float cov=uCov+(n2-.5)*.75*(1.-uGrey*.72); float shape=smoothstep(0.,.12,hf)*smoothstep(1.,.35,hf);
   float d=remap(n,1.-cov,1.15-cov*.45)*shape; if(d<=0.) return 0.;
   if(hi){ float e=texture(uN3,(q+vec3(0.,-uT*3.,0.))/1900.).g*.65+texture(uN3,q/640.).g*.35; d=remap(d,(1.-e)*.42*(1.-d*.6),1.); }
   return d*uDens;
@@ -95,7 +95,7 @@ void main(){
   // multiple scattering lift + night base
   float day=smoothstep(-.12,.2,uSun.y); col+=vec3(.012,.024,.05)*day*(.6+.6*(1.-r.y));
   vec3 night=vec3(.0016,.0026,.0058)*(1.+1.2*(1.-r.y)); night+=vec3(.022,.012,.005)*exp(-r.y*7.)*(.5+.5*smoothstep(-.9,.6,-r.x)); night+=vec3(.02,.025,.035)*pow(max(dot(r,uMoon),0.),60.)*.25; col+=night*uNightK;
-  float lum=dot(col,vec3(.3,.5,.2)); col=mix(col,vec3(lum)*vec3(.94,.99,1.06),uGrey*.75);
+  float lum=dot(col,vec3(.3,.5,.2)); col=mix(col,vec3(lum)*vec3(.985,1.,1.02),uGrey*.75);
   float T=1.; vec3 acc=vec3(0.); float y=r.y, H1=H0+uTop;
   float R=6371e3; float b=R*y; float t0=sqrt(b*b+2.*R*H0)-b, t1=sqrt(b*b+2.*R*H1)-b;
   if(uCov>.02){
@@ -126,7 +126,7 @@ void main(){ vec4 v=uIP*vec4(vUv*2.-1.,1.,1.); vec3 d=normalize((uIV*vec4(normal
     float md=smoothstep(.99986,.99989,mm); vec3 mc=vec3(.9,.92,1.)*(.75+.25*h31(floor(d*900.)));
     vec3 q=d*260.; vec3 ip=floor(q); float h=h31(ip); vec3 f=fract(q)-.5; float st=step(.9925,h)*smoothstep(.34,.0,length(f))*(.3+.7*fract(h*731.)); st*=.75+.25*sin(uTime*(2.+5.*fract(h*77.))+h*99.);
     c+=(mix(vec3(1.,.8,.6),vec3(.7,.85,1.),fract(h*371.))*st*.05*smoothstep(.02,.3,d.y)*(1.-md)+mc*md*.34+vec3(.5,.55,.7)*pow(max(mm,0.),2500.)*.05)*T*uStar; }
-  c=mix(c,fogColorFor(d),fogAmount(d,d.y>.001?min(9000.,900./d.y):9000.)*smoothstep(.25,.0,d.y));
+  c=mix(c,fogColorFor(d),fogAmount(d,d.y>.001?min(9000.,900./d.y):9000.)*smoothstep(.25+uFogDen*260.,.0,d.y));
   gl_FragColor=vec4(c,1.); }`;
 
 export class Sky {

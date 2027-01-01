@@ -59,26 +59,27 @@ export class Trees {
   }
   bake(r) {
     const { cols, rows, cell } = ATL, rt = new THREE.WebGLRenderTarget(cols * cell, rows * cell, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, colorSpace: THREE.NoColorSpace });
-    const mat = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { uCutA: U.uCutA },
-      vertexShader: 'attribute vec4 aTint; attribute vec4 aData; varying vec2 vT; flat varying float vL; varying vec3 vC; varying float vA; void main(){ vT=uv; vL=aData.x; vC=aTint.rgb*aTint.rgb; vA=aData.z/255.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-      fragmentShader: 'precision highp float; uniform highp sampler2DArray uCutA; varying vec2 vT; flat varying float vL; varying vec3 vC; varying float vA; void main(){ vec4 t=texture(uCutA,vec3(vT,vL)); if(t.a<.45) discard; gl_FragColor=vec4(sqrt(t.rgb*vC*mix(.35,1.0,vA)),1.); }' });
+    const rn = rt.clone(); const mat = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { uCutA: U.uCutA, uN: { value: 0 } },
+      vertexShader: 'attribute vec4 aTint; attribute vec4 aData; varying vec2 vT; flat varying float vL; varying vec3 vC; varying float vA; varying vec3 vN; void main(){ vN=normal; vT=uv; vL=aData.x; vC=aTint.rgb*aTint.rgb; vA=aData.z/255.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+      fragmentShader: 'precision highp float; uniform highp sampler2DArray uCutA; varying vec2 vT; flat varying float vL; varying vec3 vC; varying float vA; varying vec3 vN; uniform float uN; void main(){ vec4 t=texture(uCutA,vec3(vT,vL)); if(t.a<.45) discard; if(uN>.5){ vec3 n=normalize(vN); n.z=abs(n.z); gl_FragColor=vec4(n*.5+.5,1.); return; } gl_FragColor=vec4(sqrt(t.rgb*vC*mix(.45,1.0,vA)),1.); }' });
     const sc = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 100), mesh = new THREE.Mesh(this.geo[0], mat); sc.add(mesh); mesh.frustumCulled = false;
-    r.setRenderTarget(rt); r.setClearColor(new THREE.Color(0.25, 0.3, 0.14), 0); r.clear(); const ac = r.autoClear; r.autoClear = false;
-    this.dim = SPEC.map((o, i) => { const g = this.geo[i]; const bb = g.boundingBox, w = Math.max(-bb.min.x, bb.max.x) * 1.02, h = bb.max.y * 1.01; cam.left = -w; cam.right = w; cam.bottom = 0; cam.top = h; cam.position.set(0, 0, 50); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); mesh.geometry = g; rt.viewport.set((i % cols) * cell, Math.floor(i / cols) * cell, cell, cell); rt.scissor.copy(rt.viewport); rt.scissorTest = true; r.setRenderTarget(rt); r.render(sc, cam); return [w * 2, h]; });
-    rt.scissorTest = false; r.setRenderTarget(null); r.autoClear = ac; r.setClearColor(0, 1);
+    r.setClearColor(0x000000, 0); for (const t of [rn, rt]) { r.setRenderTarget(t); r.clear(); } const ac = r.autoClear; r.autoClear = false;
+    this.dim = SPEC.map((o, i) => { const g = this.geo[i]; const bb = g.boundingBox, w = Math.max(-bb.min.x, bb.max.x) * 1.02, h = bb.max.y * 1.01; cam.left = -w; cam.right = w; cam.bottom = 0; cam.top = h; cam.position.set(0, 0, 50); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); mesh.geometry = g; for (const t of [rt, rn]) { mat.uniforms.uN.value = t === rn ? 1 : 0; t.viewport.set((i % cols) * cell, Math.floor(i / cols) * cell, cell, cell); t.scissor.copy(t.viewport); t.scissorTest = true; r.setRenderTarget(t); r.render(sc, cam); } return [w * 2, h]; });
+    rt.scissorTest = rn.scissorTest = false; r.setRenderTarget(null); r.autoClear = ac; r.setClearColor(0, 1);
     this.uNear = { value: this.R };
     this.impMat = enhance(new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.9, alphaToCoverage: M.leaf.alphaToCoverage }), (sh) => {
-      sh.uniforms.uImp = { value: rt.texture }; sh.uniforms.uNearR = this.uNear;
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 iPos; attribute vec4 iDim; attribute vec3 iTint; varying vec2 vTU; varying vec3 vTint; varying float vLeaf; uniform float uNearR; uniform float uTime; uniform float uWind;')
-        .replace('#include <begin_vertex>', `vec3 wp=(modelMatrix*vec4(iPos.xyz,1.)).xyz; float ds=distance(wp.xz,cameraPosition.xz); float k=ds<uNearR?0.:1.; float c=cos(iPos.w), s=sin(iPos.w); vec3 pq=vec3(position.x*iDim.x,position.y*iDim.y,position.z*iDim.x);
-          vec3 transformed=iPos.xyz+vec3(pq.x*c-pq.z*s,pq.y,pq.x*s+pq.z*c)*k; transformed.x+=sin(uTime*.9+wp.x*.1)*.12*uWind*position.y; vTU=(vec2(mod(iDim.z,4.),floor(iDim.z/4.))+uv*.992+.004)/vec2(4.,3.); vTint=iTint; vLeaf=1.;`);
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uImp; varying vec2 vTU; varying vec3 vTint; varying float vLeaf;')
-        .replace('#include <map_fragment>', 'vec4 ti=texture2D(uImp,vTU); float al=ti.a; \n#ifdef ALPHA_TO_COVERAGE\n diffuseColor.a=clamp((al-.4)/max(fwidth(al),.0001)+.5,0.,1.); if(diffuseColor.a<.05) discard;\n#else\n if(al<.4) discard;\n#endif\n diffuseColor.rgb*=ti.rgb*ti.rgb/max(al,.35)*vTint;');
+      sh.uniforms.uImp = { value: rt.texture }; sh.uniforms.uImpN = { value: rn.texture }; sh.uniforms.uNearR = this.uNear;
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 iPos; attribute vec4 iDim; attribute vec3 iTint; varying vec2 vTU; varying vec3 vTint; varying float vLeaf; varying vec3 vBF; varying float vFl; uniform float uNearR; uniform float uTime; uniform float uWind;')
+        .replace('#include <begin_vertex>', `vec3 wp=(modelMatrix*vec4(iPos.xyz,1.)).xyz; float ds=distance(wp.xz,cameraPosition.xz); float k=ds<uNearR?0.:1.; vec3 bf=vec3(cameraPosition.x-wp.x,0.,cameraPosition.z-wp.z); bf/=max(length(bf),.001); vBF=bf; vFl=sin(iPos.w*3.)>0.?1.:-1.;
+          vec3 transformed=iPos.xyz+(vec3(bf.z,0.,-bf.x)*position.x*iDim.x*vFl+vec3(0.,position.y*iDim.y,0.))*k; transformed.x+=sin(uTime*.9+wp.x*.1)*.12*uWind*position.y; vTU=(vec2(mod(iDim.z,4.),floor(iDim.z/4.))+uv*.992+.004)/vec2(4.,3.); vTint=iTint; vLeaf=1.;`);
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uImp; uniform sampler2D uImpN; varying vec3 vBF; varying float vFl; varying vec2 vTU; varying vec3 vTint; varying float vLeaf;')
+        .replace('#include <map_fragment>', 'vec4 ti=texture2D(uImp,vTU); float al=ti.a; \n#ifdef ALPHA_TO_COVERAGE\n diffuseColor.a=clamp((al-.4)/max(fwidth(al),.0001)+.5,0.,1.); if(diffuseColor.a<.05) discard;\n#else\n if(al<.4) discard;\n#endif\n vec3 tc=ti.rgb/max(al,.06); diffuseColor.rgb*=tc*tc*vTint; vec3 tnn=texture2D(uImpN,vTU).rgb/max(al,.06)*2.-1.;')
+        .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n normal=normalize((viewMatrix*vec4(vec3(vBF.z,0.,-vBF.x)*tnn.x*vFl+vec3(0.,tnn.y,0.)+vBF*max(tnn.z,.15),0.)).xyz);');
     }, 'impostor');
     this.impMat.defines = { ...this.impMat.defines, LEAF: '', ...(M.leaf.alphaToCoverage ? { ALPHA_TO_COVERAGE: '' } : {}) };
-    // crossed cards with outward / upward normals for soft lighting
+    // one card that turns to the camera; real normals come from the baked normal atlas
     const g = new THREE.BufferGeometry(), P = [], N = [], T = [], I = [];
-    for (const [ax, az] of [[1, 0], [0, 1]]) { const n = P.length / 3; for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { P.push((u - 0.5) * ax, v, (u - 0.5) * az); N.push((u - 0.5) * 1.3 * ax + az * 0.2, 0.55 + v * 0.3, (u - 0.5) * 1.3 * az + ax * 0.2); T.push(u, v); } I.push(n, n + 1, n + 2, n, n + 2, n + 3); }
+    for (const [ax, az] of [[1, 0]]) { const n = P.length / 3; for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { P.push((u - 0.5) * ax, v, (u - 0.5) * az); N.push((u - 0.5) * 1.3 * ax + az * 0.2, 0.55 + v * 0.3, (u - 0.5) * 1.3 * az + ax * 0.2); T.push(u, v); } I.push(n, n + 1, n + 2, n, n + 2, n + 3); }
     g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(T, 2)); g.setIndex(I); this.cross = g;
   }
   /** Static impostor batch for a chunk. list: [species, x, y, z, scale, rot, tint] */
@@ -97,7 +98,7 @@ export class Trees {
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(T, 2)); g.setIndex(I); this.tuft = g;
       const base = M.leaf.onBeforeCompile; const mat = M.leaf.clone(); mat.defines = { ...M.leaf.defines }; mat.customProgramCacheKey = () => 'grass'; this.uGrassR = { value: this.q.grassR };
       mat.onBeforeCompile = (sh) => { base(sh); sh.uniforms.uGrassR = this.uGrassR; sh.vertexShader = sh.vertexShader.replace('attribute vec4 aTint; attribute vec4 aData;', 'attribute vec4 iA; attribute vec4 iB; uniform float uGrassR;')
-        .replace(/vTUv = uv;[\s\S]*?vLeaf = aTint\.a;/, 'vTUv = uv; vLayer = iB.x; vTint = vec3( iB.z, iB.z * iB.w, iB.z * .96 ); vMisc = vec3( 0., .5 + .5 * uv.y, 0. ); vLeaf = 1.;')
+        .replace(/vTUv = uv;[\s\S]*?vLeaf = aTint\.a;/, 'vTUv = uv; vLayer = iB.x; vTint = vec3( iB.z, iB.z * iB.w, iB.z * .94 ) * 1.18; vMisc = vec3( 0., .66 + .34 * uv.y, 0. ); vLeaf = 1.;')
         .replace('#include <begin_vertex>', 'vec3 gp = ( modelMatrix * vec4( iA.xyz, 1. ) ).xyz; float gd = distance( gp, cameraPosition ); float gk = iA.w * ( 1. - smoothstep( uGrassR * .55, uGrassR, gd + fract( iB.y * 7.7 ) * uGrassR * .3 ) ); float gc = cos( iB.y ), gs = sin( iB.y ); vec3 transformed = iA.xyz + vec3( ( position.x * gc - position.z * gs ) * gk * 1.15, position.y * gk * .72, ( position.x * gs + position.z * gc ) * gk * 1.15 ); float gw = uWind * position.y * gk; transformed.x += gw * ( sin( uTime * 1.8 + gp.x * .35 + gp.z * .2 ) * .13 + sin( uTime * 5.3 + gp.z * 2.1 ) * .04 ); transformed.z += gw * cos( uTime * 1.5 + gp.z * .31 ) * .1;')
         .replace(/\{ float amt = aData\.w[\s\S]*?\* \.03 \); \}/, ''); };
       this.grassMat = mat;

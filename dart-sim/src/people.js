@@ -7,7 +7,7 @@ import { PLAT_HALF } from './terrain.js';
 import { FLOOR, SEATS } from './train.js';
 
 const PLAT_H = 1.0;
-const SKIN = [0xe8bd9e, 0xf0c9ad, 0xdba888, 0xc68a63, 0x8a5a3c, 0x5c3a28, 0xf3d3bb], HAIR = [0x2a1c12, 0x4a2f1b, 0x6d4526, 0x1a1513, 0xa56a33, 0xc99b55, 0x8d8a86, 0xb0482a, 0x3a2a20], TOP = [0x26323f, 0x1c1f24, 0x4b5a3c, 0x7c2b2f, 0x2f5d86, 0xb9b2a4, 0x3e3a52, 0x8f8a80, 0xc98f2c, 0x24584f, 0x94423a, 0xdad6cc, 0x555b61, 0x1e3a5c, 0xd46a3a, 0x6c3f63], BOT = [0x1f2733, 0x2b3038, 0x3b4a63, 0x17181b, 0x6b604f, 0x4d5257, 0x2c3e58, 0x8a7f6a];
+const SKIN = [0xe8bd9e, 0xf0c9ad, 0xdba888, 0xc68a63, 0x8a5a3c, 0x5c3a28, 0xf3d3bb], HAIR = [0x2a1c12, 0x4a2f1b, 0x6d4526, 0x1a1513, 0xa56a33, 0xc99b55, 0x8d8a86, 0x8a4526, 0x3a2a20], TOP = [0x26323f, 0x1c1f24, 0x4b5a3c, 0x7c2b2f, 0x2f5d86, 0xb9b2a4, 0x3e3a52, 0x8f8a80, 0xc98f2c, 0x24584f, 0x94423a, 0xdad6cc, 0x555b61, 0x1e3a5c, 0xd46a3a, 0x6c3f63], BOT = [0x1f2733, 0x2b3038, 0x3b4a63, 0x17181b, 0x6b604f, 0x4d5257, 0x2c3e58, 0x8a7f6a];
 const lin = (h) => [16, 8, 0].map((s) => Math.pow(((h >> s) & 255) / 255, 2.2));
 
 function bodyGeometry(seg) {
@@ -52,7 +52,7 @@ void person( inout vec3 p, inout vec3 n ){
   if ( pt > .5 && pt < 1.5 ) { vec3 nk = vec3( 0., 1.5, 0. ); float ya = iAnim.w; p -= nk; float c = cos( ya ), s = sin( ya ); p = vec3( p.x * c + p.z * s, p.y, -p.x * s + p.z * c ); n = vec3( n.x * c + n.z * s, n.y, -n.x * s + n.z * c ); p += nk; p = rz( p, nk, -.32 * phone ); n = rz( n, Z, -.32 * phone ); }
   if ( pt < 1.5 || pt > 5.5 ) { float lean = -.05 * W + .012 * sin( id ); p = rz( p, vec3( 0., .9, 0. ), lean ); }
   p.y += abs( cos( ph ) ) * .03 * W - .43 * sit; p.z += sin( id * .6 ) * .012 * ( 1. - W ); p *= iBot.w; float c = cos( iPos.w ), s = sin( iPos.w ); p = vec3( p.x * c - p.z * s, p.y, p.x * s + p.z * c ) + iPos.xyz; n = vec3( n.x * c - n.z * s, n.y, n.x * s + n.z * c );
-  vPC = ( aP.y < .5 ? iSk.rgb : aP.y < 1.5 ? iTop.rgb : aP.y < 2.5 ? iBot.rgb : aP.y < 3.5 ? iAcc.rgb * .0 + vec3( iSk.w, iAcc.w, iSk.w * .45 ) : aP.y < 4.5 ? vec3( .014, .013, .013 ) : iAcc.rgb ) * aP.w;
+  vPC = ( aP.y < .5 ? iSk.rgb : aP.y < 1.5 ? iTop.rgb : aP.y < 2.5 ? iBot.rgb : aP.y < 3.5 ? vec3( iSk.w, iAcc.w, .85 * iAcc.w * iAcc.w / max( iSk.w, .001 ) ) : aP.y < 4.5 ? vec3( .014, .013, .013 ) : iAcc.rgb ) * aP.w;
 }`;
 const CAP = 520;
 export class People {

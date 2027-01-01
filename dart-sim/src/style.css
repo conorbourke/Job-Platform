@@ -49,6 +49,6 @@ button,select{font-family:inherit}.opts button,.pane select{border:1px solid #ff
 .help{display:grid;grid-template-columns:repeat(2,auto 1fr);gap:7px 12px;font-size:14px;color:#dbe5e0;align-items:center;justify-content:start}
 .stars{font-size:42px;letter-spacing:5px;color:var(--sun)}.stars s{text-decoration:none;color:#ffffff2b}table{border-collapse:collapse;width:100%;font-size:14.5px}td,th{text-align:left;padding:6px 8px 6px 0;border-bottom:1px solid #ffffff1a}th{color:#b7c5bf;font-weight:500}td:last-child,th:last-child{text-align:right}.scroll{max-height:34vh;overflow:auto}
 @media (max-width:900px){#top{width:50vw}#keys{display:none}#menu{background:#071010e0}}
-@media (max-height:520px){#work{transform:translateY(-50%);padding:10px 13px}.pane{justify-content:start}}
+@media (max-height:520px){.touch #alerts{left:226px;top:78px;transform:none;justify-items:start;max-width:calc(100vw - 590px);min-width:190px}.touch #alerts div{font-size:14px;padding:7px 12px;text-align:left}.touch #alerts small{font-size:12px}.touch #tgD{font-size:17px}.touch #mapcap b{font-size:14px}.touch #work{width:290px;top:78px;transform:none}.touch #top{font-size:.85em}#work{transform:translateY(-50%);padding:10px 13px}.pane{justify-content:start}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .incab #speed,.incab #sig{opacity:0}.incab #keys{bottom:7px}.incab #cue{bottom:auto;top:57%}

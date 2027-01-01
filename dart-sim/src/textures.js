@@ -1,6 +1,6 @@
 // Every surface in the game is painted here with canvas 2D + noise, then packed into texture arrays.
 import * as THREE from 'three';
-import { Rng, clamp01 } from './util.js';
+import { Rng, clamp01, hash2 } from './util.js';
 
 const rgb = (r, g, b) => `rgb(${r | 0},${g | 0},${b | 0})`;
 const hrm = (d) => rgb(clamp01(d[0]) * 255, clamp01(d[1]) * 255, clamp01(d[2] || 0) * 255);
@@ -136,7 +136,7 @@ const LAYERS = [
   }, { a: 0.16, h: 0.12, bump: 1.1 }],
   ['concrete', 3, 3, (p, R) => {
     p.reset([138, 133, 124], [0.5, 0.86, 0]);
-    for (let i = 0; i < 1500; i++) p.blob(R, R.next(), R.next(), R.range(0.001, 0.004), vary(R, [140, 135, 126], 0.16), [R.range(0.42, 0.6), 0.86, 0], 5);
+    for (let i = 0; i < 1500; i++) p.blob(R, R.next(), R.next(), R.range(0.001, 0.004), vary(R, [139, 134, 125], 0.1), [R.range(0.46, 0.54), 0.86, 0], 5);
     p.rect(0, 0, 1, 0.006, [110, 106, 100], [0.3, 0.9, 0]); p.rect(0, 0, 0.006, 1, [110, 106, 100], [0.3, 0.9, 0]);
     for (const x of [0.25, 0.75]) for (const y of [0.25, 0.75]) p.blob(R, x, y, 0.008, [120, 116, 110], [0.25, 0.9, 0], 10);
   }, { a: 0.3, h: 0.14, bump: 1.0, streak: 0.2 }],
@@ -164,7 +164,7 @@ const LAYERS = [
     for (let i = 0; i < 60; i++) p.blob(R, R.next(), R.next(), R.range(0.006, 0.025), vary(R, [58, 64, 36], 0.2), [0.5, 0.95, 0], 8);
   }, { a: 0.28, h: 0.1, bump: 1.8 }],
   ['sand', 5, 5, (p) => p.reset([160, 142, 112], [0.5, 0.95, 0]), { a: 0.14, h: 0.18, bump: 1.3, ripple: 1 }],
-  ['rock', 7, 7, (p) => p.reset([116, 108, 96], [0.5, 0.92, 0]), { a: 0.5, h: 0.95, bump: 4.2, ridged: 1 }],
+  ['rock', 7, 7, (p) => p.reset([116, 108, 96], [0.5, 0.92, 0]), { a: 0.5, h: 0.95, bump: 2.3, ridged: 1 }],
   ['brickred', 2.6, 2.6, (p, R) => bricks(p, R, 0, 0, 1, 1, 34, 11, RED, [138, 128, 114]), { a: 0.26, h: 0.08, bump: 1.3 }],
   ['brickbrown', 2.6, 2.6, (p, R) => bricks(p, R, 0, 0, 1, 1, 34, 11, BROWN, [138, 128, 114]), { a: 0.26, h: 0.08, bump: 1.3 }],
   ['brickyel', 2.6, 2.6, (p, R) => bricks(p, R, 0, 0, 1, 1, 34, 11, YEL, [138, 128, 114]), { a: 0.26, h: 0.08, bump: 1.3 }],
@@ -372,6 +372,13 @@ export const TEX = {}; // name -> layer index
 export const TILE = []; // layer index -> [w, h] metres
 LAYERS.forEach(([name, w, h], i) => { TEX[name] = i; TILE[i] = [w, h]; });
 
+/** Tileable cellular noise: [tilted facet height, crack mask, tone of the block]. */
+const FC = [0, 0, 0];
+function facet(u, v, cx, cy, sd) {
+  const x = u * cx, y = v * cy, ix = Math.floor(x), iy = Math.floor(y); let d1 = 9, d2 = 9, h = 0, t = 0;
+  for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) { const gx = ((ix + i) % cx + cx) % cx, gy = ((iy + j) % cy + cy) % cy, r1 = hash2(gx * 3.7 + sd, gy * 1.9), r2 = hash2(gy * 5.3 - sd, gx * 2.3 + 9), dx = x - ix - i - 0.15 - r1 * 0.7, dy = y - iy - j - 0.15 - r2 * 0.7, d = Math.abs(dx) * 0.45 + Math.hypot(dx, dy) * 0.7; if (d < d1) { d2 = d1; d1 = d; const r3 = hash2(gx + sd * 2, gy * 7.1); h = 0.25 + r3 * 0.6 + dx * (r1 - 0.5) * 1.5 + dy * (r2 - 0.5) * 1.5; t = hash2(gy + sd, gx * 4.3 + 2); } else if (d < d2) d2 = d; }
+  const c = Math.min(1, (d2 - d1) * 15); FC[0] = h; FC[1] = c; FC[2] = t; return FC.slice();
+}
 function packLayer(p, o, n, alb, nrm, off) {
   const A = p.A.getImageData(0, 0, n, n).data, D = p.D.getImageData(0, 0, n, n).data;
   const H = new Float32Array(n * n), n4 = NZ[4], n8 = NZ[8], n16 = NZ[16], n32 = NZ[32], n64 = NZ[64], n128 = NZ[128], gr = NZ.grain;
@@ -382,8 +389,9 @@ function packLayer(p, o, n, alb, nrm, off) {
       let hh = D[i * 4] / 255, k;
       const m = D[i * 4 + 2] / 255;
       if (o.ridged) {
-        const r = 1 - Math.abs(n4[i] * 0.4 + n8[i] * 0.35 + n16[i] * 0.25 - 0.5) * 3.4, q = 1 - Math.abs(n32[i] - 0.5) * 2;
-        hh = clamp01(r * 0.55 + q * 0.2 + n64[i] * 0.18 + n128[i] * 0.1); f = hh;
+        // split, faceted granite: two sizes of angular block with cracks between them
+        const wx = x / n + (n8[i] - 0.5) * 0.11 + (n32[i] - 0.5) * 0.02, wy = y / n + (n16[i] - 0.5) * 0.07, a = facet(wx, wy, 5, 8, 11), c = facet(wx + (n32[i] - 0.5) * 0.02, wy, 15, 21, 57);
+        hh = clamp01(0.18 + a[0] * 0.6 + c[0] * 0.34 + (n64[i] - 0.5) * 0.14 + (n128[i] - 0.5) * 0.12) * (0.62 + 0.38 * a[1]) * (0.9 + 0.1 * c[1]); f = 0.5 + (hh - 0.5) * 0.7 + (a[2] - 0.5) * 0.4 + (c[2] - 0.5) * 0.25 - (n4[i] - 0.5) * 0.3;
       } else if (o.ripple) {
         hh = 0.5 + 0.28 * Math.sin((y / n) * 6.283 * 26 + (n4[i] + n8[i]) * 7) * n8[i] + (f - 0.5) * 0.3;
       } else hh += (f - 0.5) * hm * (1 - m) + (gr[i] - 0.5) * hm * 0.25 * (1 - m);
@@ -454,7 +462,7 @@ const CUTS = [
   ['weeds', 1, 1, (p, R) => {
     for (let i = 0; i < 40; i++) { const x = R.range(0.08, 0.92), h = R.range(0.35, 0.95), b = R.range(-0.1, 0.1); p.line(x, 1, x + b, 1 - h, 0.0045, vary(R, [70, 84, 40], 0.2), [0.5, 0.8, 1]); for (let k = 0; k < 5; k++) { const t = R.range(0.1, 0.8); p.blob(R, x + b * t + R.range(-0.03, 0.03), 1 - h * t, 0.014, vary(R, [66, 84, 38], 0.2), [0.6, 0.7, 1], 6, 0.5); } const fc = R.pick([[142, 78, 128], [190, 164, 66], [200, 196, 180], [134, 80, 120]]); for (let k = 0; k < 10; k++) p.blob(R, x + b + R.range(-0.018, 0.018), 1 - h + k * 0.011, 0.0075, vary(R, fc, 0.2), [0.9, 0.7, 1], 6); }
   }, [66, 80, 38]],
-  ['reeds', 1, 1, (p, R) => { for (let i = 0; i < 150; i++) { const x = R.range(0.03, 0.97), h = R.range(0.5, 0.98), b = R.range(-0.08, 0.08); p.line(x, 1, x + b, 1 - h, 0.006, vary(R, [138, 122, 82], 0.22), [R.range(0.3, 0.8), 0.9, 1]); if (R.chance(0.4)) p.rect(x + b - 0.009, 1 - h - 0.01, 0.018, 0.09, [120, 96, 66], [0.9, 0.9, 1]); } }, [150, 134, 88]],
+  ['reeds', 1, 1, (p, R) => { for (let i = 0; i < 120; i++) { const x = 0.5 + (R.next() + R.next() + R.next() - 1.5) * 0.52, h = R.range(0.3, 0.98) * (1 - Math.pow(Math.min(1, Math.abs(x - 0.5) * 2.1), 2) * 0.62), b = (x - 0.5) * 0.18 + R.range(-0.06, 0.06); p.line(x, 1, x + b, 1 - h, 0.006, vary(R, R.chance(0.4) ? [112, 118, 62] : [138, 122, 82], 0.22), [R.range(0.3, 0.8), 0.9, 1]); if (R.chance(0.4)) p.rect(x + b - 0.009, 1 - h - 0.01, 0.018, 0.09, [120, 96, 66], [0.9, 0.9, 1]); } }, [150, 134, 88]],
   ['palisade', 2, 2, (p) => { for (let i = 0; i < 13; i++) { const x = i / 13 + 0.014; p.poly([[x, 1], [x, 0.07], [x + 0.022, 0.0], [x + 0.044, 0.07], [x + 0.044, 1]], [150, 154, 152], [0.8, 0.5, 1]); p.rect(x + 0.018, 0.07, 0.008, 0.93, [112, 116, 114], [0.4, 0.5, 1]); } for (const y of [0.18, 0.84]) p.rect(0, y, 1, 0.035, [136, 140, 138], [0.6, 0.5, 1]); }, [140, 144, 142]],
   ['railing', 2, 1.2, (p) => { for (let i = 0; i < 16; i++) { const x = (i + 0.3) / 16; p.rect(x, 0.05, 0.015, 0.95, [236, 236, 236], [0.7, 0.45, 1]); p.poly([[x - 0.008, 0.07], [x + 0.0075, 0.0], [x + 0.023, 0.07]], [236, 236, 236], [0.9, 0.45, 1]); } for (const y of [0.11, 0.9]) p.rect(0, y, 1, 0.045, [226, 226, 226], [0.85, 0.45, 1]); }, [220, 220, 220]],
   ['mesh', 1.2, 1.2, (p) => { for (let i = -12; i < 24; i++) { p.line(i / 12, 0, i / 12 + 1, 1, 0.009, [164, 170, 168], [0.6, 0.5, 1]); p.line(i / 12, 1, i / 12 + 1, 0, 0.009, [150, 156, 154], [0.6, 0.5, 1]); } p.rect(0, 0, 1, 0.03, [140, 146, 144], [0.9, 0.5, 1]); }, [150, 156, 154]],
