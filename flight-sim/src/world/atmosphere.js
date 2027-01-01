@@ -32,12 +32,12 @@ void main(){
 
 /** GLSL usable from any shader after bindAtmo(): atmoSky(dir), atmoFog(color, rel), atmoCloudShadow(worldPos) */
 export const ATMO_GLSL = /* glsl */`
-uniform sampler2D uSkyLUT; uniform sampler2D uNoise; uniform vec4 uSunD; uniform vec4 uHaze; uniform vec4 uCld; uniform vec4 uCldOff; uniform vec3 uGrey; uniform vec3 uNightSky; uniform float uNight;
+uniform sampler2D uSkyLUT; uniform sampler2D uNoise; uniform vec4 uSunD; uniform vec4 uHaze; uniform vec4 uCld; uniform vec4 uCldOff; uniform vec3 uGrey; uniform vec3 uNightSky; uniform float uNight; uniform vec4 uCityA,uCityB;
 uniform highp sampler2D uFarMap; uniform mat4 uFarM; uniform vec4 uFarP; uniform float uDepthOnly,uFarR;
 float atmoFarShadow(vec3 wp,float dist){ if(uFarP.z<.5||dist<uFarP.x*.72) return 1.; vec4 q=uFarM*vec4(wp,1.); vec2 uv=q.xy*.5+.5; vec2 e=min(uv,1.-uv); if(min(e.x,e.y)<.004) return 1.; float z=uFarR>.5?q.z:q.z*.5+.5; vec2 t=uv*uFarP.y-.5; vec2 f=fract(t); ivec2 b=ivec2(floor(t)); float s=0.; vec2 w0=1.-f; 
   for(int j=-1;j<=2;j++) for(int i=-1;i<=2;i++){ float d=texelFetch(uFarMap,b+ivec2(i,j),0).r; float k=(i==-1?w0.x:i==2?f.x:1.)*(j==-1?w0.y:j==2?f.y:1.); s+=k*(uFarR>.5?step(d,z+uFarP.w):step(z-uFarP.w,d)); } s/=9.; return mix(1.,s,smoothstep(uFarP.x*.72,uFarP.x*.9,dist)*smoothstep(.004,.06,min(e.x,e.y))); }
 vec3 atmoSky(vec3 d){ float e=asin(clamp(d.y,-1.,1.)); float v=.5+.5*sign(e)*sqrt(abs(e)*.63661977); vec2 h=d.xz/max(length(d.xz),1e-5); vec2 sh=uSunD.xz/max(length(uSunD.xz),1e-5); float u=acos(clamp(dot(h,sh),-1.,1.))*.31830989;
-  vec3 c=texture2D(uSkyLUT,vec2(u*${((LW - 1) / LW).toFixed(6)}+${(0.5 / LW).toFixed(6)},v*${((LH - 1) / LH).toFixed(6)}+${(0.5 / LH).toFixed(6)})).rgb; return c+uNightSky*(1.-.55*clamp(d.y,0.,1.)); }
+  vec3 c=texture2D(uSkyLUT,vec2(u*${((LW - 1) / LW).toFixed(6)}+${(0.5 / LW).toFixed(6)},v*${((LH - 1) / LH).toFixed(6)}+${(0.5 / LH).toFixed(6)})).rgb; if(uNight>.01){ float gl=exp(-max(d.y,0.)*6.5); vec2 g=vec2(pow(max(dot(h,uCityA.xy)*.5+.5,0.),9.)*uCityA.z+uCityA.w,pow(max(dot(h,uCityB.xy)*.5+.5,0.),9.)*uCityB.z+uCityB.w); c+=uNight*vec3(.050,.029,.012)*(g.x+g.y)*gl; } return c+uNightSky*(1.-.55*clamp(d.y,0.,1.)); }
 float atmoCover(vec2 xz){ vec2 q=(xz+uCldOff.xy); float n=texture2D(uNoise,q/46000.).r*.62+texture2D(uNoise,q/13000.+.37).g*.38; return smoothstep(1.-uCld.x,1.-uCld.x+.26,n); }
 float atmoCloudShadow(vec3 wp){ float t=(uCld.y+250.-wp.y)/max(uSunD.y,.12); if(t<0.||uCld.w<=0.) return 1.; return 1.-uCld.w*atmoCover(wp.xz+uSunD.xz*t); }
 vec3 atmoFog(vec3 col, vec3 rel){ float d=length(rel); vec3 v=rel/max(d,1e-3); float hc=max(cameraPosition.y,0.);
@@ -48,7 +48,7 @@ vec3 atmoFog(vec3 col, vec3 rel){ float d=length(rel); vec3 v=rel/max(d,1e-3); f
 
 export const atmoUniforms = {
   uSkyLUT: { value: null }, uNoise: { value: null }, uSunD: { value: new THREE.Vector4(0, 1, 0, 0.92) }, uHaze: { value: new THREE.Vector4(1e-5, 1300, 2.9e-5, 0) },
-  uCld: { value: new THREE.Vector4(0.45, 1100, 2300, 0.7) }, uCldOff: { value: new THREE.Vector4() }, uGrey: { value: new THREE.Color(0.5, 0.52, 0.55) }, uNightSky: { value: new THREE.Color(0, 0, 0) }, uNight: { value: 0 },
+  uCld: { value: new THREE.Vector4(0.45, 1100, 2300, 0.7) }, uCldOff: { value: new THREE.Vector4() }, uGrey: { value: new THREE.Color(0.5, 0.52, 0.55) }, uNightSky: { value: new THREE.Color(0, 0, 0) }, uNight: { value: 0 }, uCityA: { value: new THREE.Vector4() }, uCityB: { value: new THREE.Vector4() },
   uFarMap: { value: null }, uFarM: { value: new THREE.Matrix4() }, uFarP: { value: new THREE.Vector4(900, 1, 0, 0) }, uDepthOnly: { value: 0 }, uFarR: { value: 1 },
 };
 /** late = run the alpha test before the depth-only early exit (foliage) */
@@ -129,14 +129,14 @@ export class Sky {
     const night = (this.night = 1 - smooth(-7, 3, el)); U.uNight.value = night;
     const T = sunTransmittance(se, 200, mie); this.sunColor.setRGB(T[0], T[1], T[2]).multiplyScalar(SUN_E);
     const overc = wx.overcast, moon = smooth(-3, -8, el);
-    if (moon > 0) { this.lightDir.copy(this.moonDir); this.lightColor.setRGB(0.55, 0.68, 1); this.lightI = 0.085 * moon * (1 - overc * 0.85); }
+    if (moon > 0) { this.lightDir.copy(this.moonDir); this.lightColor.setRGB(0.55, 0.68, 1); this.lightI = 0.15 * moon * (1 - overc * 0.85); }
     else { this.lightDir.copy(this.sunDir); if (this.lightDir.y < 0.015) { this.lightDir.y = 0.015; this.lightDir.normalize(); } const mx = Math.max(T[0], 1e-4); this.lightColor.setRGB(1, T[1] / mx, T[2] / mx); this.lightI = SUN_E * T[0] * (1 - overc * 0.9) * smooth(-3.2, 0.6, el); }
     const day = smooth(-9, 12, el);
-    U.uGrey.value.setRGB(0.50, 0.535, 0.585).multiplyScalar(lerp(0.010, 1.0, day ** 2.2) * (1 - 0.35 * wx.dark));
-    U.uNightSky.value.setRGB(0.0042, 0.0062, 0.0125).multiplyScalar(night);
+    U.uGrey.value.setRGB(0.50, 0.535, 0.585).multiplyScalar(lerp(0.014, 1.0, day ** 2.2) * (1 - 0.68 * wx.dark));
+    U.uNightSky.value.setRGB(0.0052, 0.0078, 0.0160).multiplyScalar(night);
     U.uHaze.value.set(3.2 / wx.vis, 1250, 2.7e-5, overc);
     U.uCld.value.set(wx.cover, wx.base, wx.top, wx.cover > 0.02 ? 0.72 * (1 - overc) : 0);
-    this.exposure = lerp(5.2, lerp(2.5, 1.78, smooth(0, 16, el)), smooth(-9, 2, el)) * (1 + overc * 0.35) * (1 + 0.25 * wx.dark);
+    this.exposure = lerp(5.2, lerp(2.5, 1.78, smooth(0, 16, el)), smooth(-9, 2, el)) * (1 + overc * 0.35) * (1 + 0.10 * wx.dark);
     for (const m of [this.mesh, this.envMesh]) { const u = m.material.uniforms; u.uSunCol.value.copy(this.sunColor).multiplyScalar(1 - overc); u.uMoonD.value.copy(this.moonDir); u.uCirrus.value = wx.cirrus * (1 - overc); u.uStar.value = night * (1 - overc * 0.95); u.uGround.value.setRGB(0.055, 0.065, 0.045).multiplyScalar(this.lightI * Math.max(0.1, this.lightDir.y) * 0.6 + 0.35 * day); u.uStarRot.value.setFromMatrix4(new THREE.Matrix4().makeRotationAxis(new THREE.Vector3(0, Math.sin(lat), -Math.cos(lat)), hours * 15 * DEG)); }
     const key = `${se.toFixed(3)}|${Math.round(alt / 150)}|${mie.toFixed(2)}`;
     if (key !== this.key) { this.key = key; const u = this.lutPass.mat.uniforms; u.uS.value.copy(this.sunDir); u.uAlt.value = Math.max(0, alt); u.uMie.value = mie; this.lutPass.render(this.r, this.lut); this.r.setRenderTarget(null); }

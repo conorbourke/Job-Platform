@@ -54,6 +54,7 @@ void main(){
       vec3 L=uSunC*ph*bt*pw*4.6+mix(uAmbB,uAmbT,h*.8+.2)*(.42+.58*h)+vec3(.8,.85,1.)*uFlash*exp(-length(p.xz-ro.xz)*.0001);
       float tr=exp(-ex*ds); C+=T*(1.-tr)*L; wd+=T*(1.-tr)*t; ws+=T*(1.-tr); T*=tr; } else if(++em>5) fine=false;
     t+=ds; stp*=fine?1.012:1.; }
+  if(uHaze.w>.3&&ro.y<uCld.y&&rd.y>.02){ vec2 q=ro.xz+rd.xz*((uCld.y-ro.y)/rd.y)+uCldOff.xy; float a=texture2D(uNoise,q/5200.).r, b=texture2D(uNoise,q/vec2(1500.,2100.)+a*.35).g, e=texture2D(uNoise,q/520.+b*.3).a; float m=smoothstep(.22,.80,a*.42+b*.40+e*.18); C*=mix(1.,mix(.46,1.34,m),smoothstep(.3,.85,uHaze.w)); }   // ragged, lumpy base under a solid overcast
   if(ws>0.){ vec3 rel=rd*(wd/ws); vec3 f=atmoFog(C/max(ws,1e-4),rel); C=f*ws; }
   gl_FragColor=vec4(C,T); }`;
 

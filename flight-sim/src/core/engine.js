@@ -1,4 +1,5 @@
 // Renderer, cameras, lights and the per-frame render graph.
+import { DUB_C, BEL_C } from '../world/geo.js';
 import * as THREE from 'three';
 import { SunLight } from 'three/addons/lights/SunLight.js';
 import { SunLightShadow } from './SunShadow.js';
@@ -31,7 +32,7 @@ export class Engine {
     this.sky.update(hours, wx, cam.position.y, this.scene); const s = this.sky;
     this.sun.position.copy(s.lightDir).multiplyScalar(1000); this.sun.color.copy(s.lightColor); this.sun.intensity = s.lightI;
     const g = atmoUniforms.uGrey.value; this.hemi.intensity = 1; this.hemi.color.setRGB(g.r, g.g, g.b).multiplyScalar(wx.overcast * 1.5 + .05); this.hemi.groundColor.copy(this.hemi.color).multiplyScalar(.5);
-    atmoUniforms.uCldOff.value.z = time;
+    atmoUniforms.uCldOff.value.z = time; for (const [u, C, k] of [[atmoUniforms.uCityA.value, DUB_C, 1], [atmoUniforms.uCityB.value, BEL_C, .75]]) { const dx = C[0] - cam.position.x, dz = -C[1] - cam.position.z, d = Math.hypot(dx, dz) || 1, n = Math.min(1, d / 5000); u.set(dx / d, dz / d, k * n * 9000 / (9000 + d), k * (1 - n) * .6); }   // skyglow over the two cities
     if (wx.overcast < .7 && !this.noFar) this.far.update(r, this.scene, cam, s.lightDir, this.q.shadowFar, dt, this.forceFar); else atmoUniforms.uFarP.value.z = 0;
     r.setRenderTarget(this.post.scene); r.clear(); r.render(this.scene, cam);
     if (this.q.ao) this.post.ao(cam);

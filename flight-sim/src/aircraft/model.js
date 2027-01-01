@@ -76,7 +76,7 @@ export function lightSpots(T) { const W = wing(T)(17 * T.sp), x = 17.45 * T.sp, 
 export class PlayerJet {
   constructor() {
     const T = (this.T = TYPES.B738), code = 'RYR', g0 = (this.group = new THREE.Group()); this.body = new THREE.Group(); g0.add(this.body); const B = this.body;
-    const p = paintFuselage(code, true, 'EI-EMK'); this.fusMat = new THREE.MeshPhysicalMaterial({ bumpMap: p.bump, bumpScale: .7, map: p.map, emissiveMap: p.emissive, emissive: 0xffffff, emissiveIntensity: 0, roughnessMap: p.rough, roughness: 1, metalness: .04, clearcoat: .8, clearcoatRoughness: .12 }); const finMat = new THREE.MeshPhysicalMaterial({ map: paintFin(code, true), roughness: .3, clearcoat: .7, clearcoatRoughness: .15, side: THREE.DoubleSide }); const M = metalMat();
+    const p = paintFuselage(code, true, 'EI-EMK'); this.fusMat = new THREE.MeshPhysicalMaterial({ bumpMap: p.bump, bumpScale: .7, map: p.map, emissiveMap: p.emissive, emissive: 0xffffff, emissiveIntensity: 0, roughnessMap: p.rough, roughness: 1, metalness: .04, clearcoat: .8, clearcoatRoughness: .12 }); const finTex = paintFin(code, true), finMat = this.finMat = new THREE.MeshPhysicalMaterial({ map: finTex, emissiveMap: finTex, emissive: 0xfff2dd, emissiveIntensity: 0, roughness: .3, clearcoat: .7, clearcoatRoughness: .15, side: THREE.DoubleSide }); const M = metalMat();
     const add = (geo, mat, parent = B) => { const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; parent.add(m); return m; };
     add(fuselage(T, 96, 56), this.fusMat); add(finGeo(T, true).build(), finMat);
     const g = new GB(); wings(g, T, { hi: true, code }); const nac = [];
