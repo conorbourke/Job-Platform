@@ -1,0 +1,1113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Known Associates: Easy Money</title>
+<meta name="claude:search" content="A playable 3D browser game mock-up set on a night river in the invented city of Lundon. You walk to a friend, run a fast boat past moored barges, load crates, lose two police boats and drive a car home, then make a three-way choice. Blocky night-time open-world crime driving and boat chase game, played with a keyboard.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--ink:#14203c;--paper:#f2ead6;--panel:rgba(11,21,46,.8);--mint:#57f0c5;--red:#ff3d55;--orange:#ff9440}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#16264a;color:var(--paper);color-scheme:dark;
+  font:17px/1.4 "Gill Sans","Gill Sans MT",Calibri,"Trebuchet MS",sans-serif}
+canvas#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+canvas#view:active{cursor:grabbing}
+[hidden]{display:none!important}
+#hud>*{position:fixed;pointer-events:none}
+#edge{inset:0;box-shadow:inset 0 0 130px 30px var(--red);opacity:0}
+#top{top:18px;left:50%;transform:translateX(-50%);width:min(560px,calc(100vw - 32px));text-align:center;
+  background:var(--panel);border-radius:6px;padding:10px 20px 12px}
+#top small{display:block;font-size:14px;color:#b9c4de}
+#goal{font-size:23px;line-height:1.2;font-weight:600}
+#sub{font-size:16px;color:#dfe5f3}
+#bar{height:8px;margin-top:8px;border-radius:4px;background:#2c3c66;overflow:hidden}
+#bar i{display:block;height:100%;width:0;background:var(--mint)}
+#bar.bad i{background:var(--red)}
+#low{left:50%;bottom:24px;transform:translateX(-50%);width:min(600px,calc(100vw - 520px));min-width:280px;
+  display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
+#prompt{background:var(--mint);color:#06281f;font-weight:600;font-size:20px;padding:6px 16px;border-radius:6px}
+#prompt kbd{background:#06281f;color:var(--mint);border-radius:4px;padding:1px 9px;margin-right:8px;font:inherit}
+#speech{background:var(--panel);padding:10px 20px;border-radius:6px;font-size:21px;line-height:1.3}
+#speech b{color:var(--orange)}
+#keys{font-size:15px;color:#e5eaf6;text-shadow:0 1px 3px #0a1430,0 0 8px #0a1430}
+#map{left:20px;bottom:20px;width:210px;height:236px;border-radius:6px;border:3px solid var(--paper)}
+#dash{right:24px;bottom:20px;text-align:right;text-shadow:0 1px 4px #0a1430}
+#speed{font-size:46px;line-height:1;font-weight:600;font-variant-numeric:tabular-nums}
+#speed span{font-size:18px;font-weight:400;margin-left:5px}
+#money{font-size:28px;font-weight:600;color:var(--mint)}
+#tag{left:0;top:0;text-align:center;font-size:16px;font-weight:600;color:var(--mint);white-space:nowrap}
+#tag span{display:block;background:var(--panel);border-radius:4px;padding:1px 8px}
+#tag i{display:block;width:0;height:0;margin:3px auto 0;border:9px solid transparent;border-top:13px solid var(--mint);border-bottom:0}
+.over{position:fixed;inset:0;display:grid;place-items:center;padding:16px;overflow:auto}
+.over.dim{background:rgba(8,15,34,.55)}
+.card{background:var(--paper);color:var(--ink);border-radius:8px;width:min(520px,100%);padding:30px 34px 32px;box-shadow:0 20px 60px rgba(4,9,24,.6)}
+.card h1{font-size:44px;line-height:1.02;margin:0 0 6px;font-weight:700}
+.card p{margin:0 0 16px}
+.card table{border-collapse:collapse;width:100%;margin:0 0 20px}
+.card td{padding:5px 0;border-top:1px solid #cfc4a8;vertical-align:top}
+.card td:first-child{font-weight:600;width:44%}
+.card td.n{text-align:right;font-variant-numeric:tabular-nums}
+button{font:inherit;font-size:19px;font-weight:600;cursor:pointer;border:0;border-radius:6px;min-height:48px;padding:8px 20px;width:100%;background:var(--ink);color:var(--paper)}
+button:hover{background:#25386a}
+button:focus-visible{outline:3px solid #d1495b;outline-offset:2px}
+#phone{background:#0f1a36;color:var(--paper);border:3px solid #41547f;border-radius:26px;width:min(390px,100%);padding:26px 22px}
+#phone p{margin:0 0 4px;font-size:15px;color:#b9c4de}
+#phone blockquote{margin:0 0 22px;background:#2b3f74;border-radius:4px 16px 16px 16px;padding:14px 18px;font-size:23px;line-height:1.25}
+#phone button{background:var(--paper);color:var(--ink);text-align:left;margin-top:10px}
+#phone button:hover{background:#fff}
+#phone button kbd{font:inherit;display:inline-block;width:1.6em;color:#8a6a2c}
+#nicked{background:rgba(120,8,28,.62);font-size:clamp(64px,15vw,150px);font-weight:700;color:#fff;text-align:center;line-height:1}
+#nicked small{display:block;font-size:22px;font-weight:400;margin-top:14px}
+#fail{background:#16264a;text-align:center;font-size:21px}
+@media(max-width:900px){#low{bottom:216px;width:calc(100vw - 32px)}#map{width:160px;height:180px}#dash{bottom:16px}}
+@media(max-height:560px){#map{width:120px;height:135px;left:12px;bottom:12px}#top{top:8px;padding:5px 14px 7px;width:min(420px,calc(100vw - 32px))}#top small{display:none}
+  #goal{font-size:18px}#sub{font-size:14px}#low{bottom:10px;width:calc(100vw - 300px);min-width:0;gap:6px}#speech{font-size:16px;padding:6px 12px}#prompt{font-size:16px;padding:3px 12px}#keys{font-size:13px}
+  #speed{font-size:32px}#money{font-size:21px}#dash{right:14px;bottom:10px}.card{padding:18px 26px}.card h1{font-size:32px}.card p{margin-bottom:8px}.card td{padding:2px 0}.card table{margin-bottom:12px}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="view" aria-label="Game view"></canvas>
+
+<div id="hud" hidden>
+  <div id="edge"></div>
+  <div id="tag"><span></span><i></i></div>
+  <div id="top"><small id="stepno"></small><div id="goal"></div><div id="sub"></div><div id="bar" hidden><i></i></div></div>
+  <div id="low"><div id="prompt" hidden></div><div id="speech" hidden></div><div id="keys"></div></div>
+  <canvas id="map" aria-label="Map"></canvas>
+  <div id="dash"><div id="speed">0<span>mph</span></div><div id="money">£0</div></div>
+</div>
+
+<div class="over" id="start" hidden><div class="card">
+  <h1>Known Associates</h1>
+  <p>Lundon, after dark. Danny Marsh has a quick job on the river: pick up some crates, lose the police, drive home.</p>
+  <table>
+    <tr><td>W A S D or arrows</td><td>Walk and drive</td></tr>
+    <tr><td>Shift</td><td>Run</td></tr>
+    <tr><td>E</td><td>Talk, board, load, get in and out</td></tr>
+    <tr><td>Drag the mouse</td><td>Look around</td></tr>
+    <tr><td>R</td><td>Stuck? Go back to the last safe spot</td></tr>
+    <tr><td>M</td><td>Sound on or off</td></tr>
+  </table>
+  <button id="go">Start the job</button>
+</div></div>
+
+<div class="over dim" id="choice" hidden><div id="phone">
+  <p>New message</p>
+  <blockquote>£500. Saltmarsh say it's theirs.</blockquote>
+  <div id="options"></div>
+</div></div>
+
+<div class="over dim" id="end" hidden><div class="card">
+  <h1>Mission complete</h1>
+  <p id="result" style="font-size:21px"></p>
+  <table>
+    <tr><td>Time taken</td><td class="n" id="eTime"></td></tr>
+    <tr><td>Crashes</td><td class="n" id="eCrash"></td></tr>
+    <tr><td>Money</td><td class="n" id="eMoney"></td></tr>
+  </table>
+  <button id="again">Play again</button>
+</div></div>
+
+<div class="over" id="nicked" hidden><div>Nicked<small>Back to the dead wharf, crates on board.</small></div></div>
+<div class="over" id="fail"><p id="failText">Loading Lundon…</p></div>
+
+<script type="module">
+/* ============================================================================
+   TUNING: every number that changes how the game feels. Metres, seconds, radians.
+   ========================================================================== */
+const TUNING = {
+  foot:   { walk: 2.5, run: 6, turn: 14 },
+  boat:   { top: 20, reverse: 4, accelTime: 4,   // seconds from 0 to top speed
+            brake: 7, coast: 0.22,               // lower coast = drifts for longer
+            grip: 1.5,                           // lower grip = slides wider
+            turn: 0.95, turnEase: 3.2, noseLift: 0.15, bank: 0.24 },
+  police: { top: 15, reverse: 4, accelTime: 3.5, brake: 8, coast: 0.4,
+            grip: 2.6, turn: 1.25, turnEase: 4, noseLift: 0.1, bank: 0.2,
+            lead: 2.2,                           // seconds ahead of the player they aim
+            secondDelay: 6, loseDist: 90, loseTime: 6, catchDist: 8, catchTime: 3 },
+  car:    { top: 22, reverse: 6, accelTime: 3.4, brake: 18, coast: 0.5,
+            grip: 9, turn: 2.0, sideForce: 19, wheelbase: 2.6 },
+  camera: { back: 9, up: 4, followBoat: 2.6, followCar: 4.6, followFoot: 1.0, fov: 62, fovFast: 72 },
+  crash:  { speedKept: 0.4, minImpact: 1.5, gap: 0.7, swing: 1.1 },
+  mission:{ talk: 4, board: 11, wharfDist: 12, wharfSpeed: 3, loadTime: 3, pierDist: 12, carDoor: 5, yardDist: 8, yardSpeed: 2 },
+};
+
+/* ---------- map data, straight from the brief ---------- */
+const MAP = {
+"land":{
+ "northBank":[[-400,-560],[400,-560],[400,-212],[70,-212],[70,-330],[5,-338],[-75,-368],[-122,-385],[-200,-388],[-400,-395]],
+ "canneryWarf":[[89,-151],[377,-151],[351,-53],[104,-53]],
+ "westIndies":[[111,7],[344,7],[336,153],[88,153]],
+ "isleOfHounds":[[80,213],[339,213],[360,560],[54,560],[43,485]],
+ "westBank":[[-400,-160],[-312,-187],[-122,-179],[-68,-132],[-45,-20],[-62,195],[-98,400],[-126,475],[-110,560],[-400,560]]
+},
+"basin":[[-193,-507],[-75,-507],[-75,-423],[-193,-423]],
+"bridges":[[92,-214,108,-149],[192,-55,208,9],[192,151,208,215]],
+"piers":[[-124,-387,-120,-365],[-128,474,-104,478],[82,-67,104,-63]],
+"roads":[
+ [[-390,-530],[50,-530],[60,-500],[95,-362],[85,-262],[100,-212],[100,-151],[118,-135]],
+ [[118,-135],[118,-70],[330,-70],[330,-135],[118,-135]],
+ [[200,-70],[200,540]],
+ [[95,-362],[40,-400],[-60,-405],[-60,-530]]
+],
+"barges":[[-200,-300,0],[-60,-230,0.5],[20,-270,1.2],[30,-120,1.5],[-15,60,1.6],[30,190,1.5],[-45,330,1.7],[10,420,1.6]],
+"towers":[[150,-103,34,34,150],[215,-103,30,30,120],[280,-103,30,30,110],[150,60,28,40,70],[270,75,32,40,85]],
+"points":{
+ "houseboat":[-150,-428],"playerStart":[-150,-416],"danny":[-122,-392],"fastBoat":[-116,-360],
+ "deadWharf":[-96,476],"canneryPier":[74,-65],"car":[118,-100],"boatyard":[-20,-386],
+ "yardStop":[-20,-402],"policeA":[10,545],"policeB":[70,183]
+}};
+const P = MAP.points, EDGE_X = 400, EDGE_Z = 560, LAND_Y = 1.5, ROAD_HALF = 6;
+
+const $ = id => document.getElementById(id);
+const fail = msg => { $('failText').textContent = msg; $('fail').hidden = false; $('start').hidden = true; $('hud').hidden = true; };
+
+let THREE = null;
+try { THREE = await import('three'); }
+catch (e) { fail('Known Associates needs an internet connection to start. Connect, then reload this page.'); }
+if (THREE) {
+  try { main(); }
+  catch (e) { console.error(e); fail('This browser could not start the 3D view. Try an up-to-date version of Chrome.'); }
+}
+
+function main() {
+/* ============================================================================
+   Helpers
+   ========================================================================== */
+const { sin, cos, abs, min, max, hypot, atan2, PI, sqrt, floor, exp } = Math;
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+const wrap = a => { a = (a + PI) % (2 * PI); return a < 0 ? a + PI : a - PI; };
+const ease = (rate, dt) => 1 - exp(-rate * dt);
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Headings: 0 looks south (+z). Forward is (sin h, cos h), right is (-cos h, sin h). Left turns add to h.
+const headingTo = (dx, dz) => atan2(dx, dz);
+let seed = 20270101;
+const rnd = () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+
+/* ============================================================================
+   2D collision: points against land shapes, and boxes
+   ========================================================================== */
+const inPoly = (pts, x, z) => {
+  let c = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const [xi, zi] = pts[i], [xj, zj] = pts[j];
+    if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c;
+  }
+  return c;
+};
+const near = { x: 0, z: 0, d: 0 };                       // result of the last nearestEdge call
+const nearestEdge = (pts, x, z) => {
+  near.d = Infinity;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const ax = pts[j][0], az = pts[j][1], bx = pts[i][0] - ax, bz = pts[i][1] - az;
+    const t = clamp(((x - ax) * bx + (z - az) * bz) / (bx * bx + bz * bz), 0, 1);
+    const qx = ax + bx * t, qz = az + bz * t, d = hypot(x - qx, z - qz);
+    if (d < near.d) { near.d = d; near.x = qx; near.z = qz; }
+  }
+};
+const makeBox = (x, z, hx, hz, turn = 0, h = 0) => ({ x, z, hx, hz, c: cos(turn), s: sin(turn), h, R: hypot(hx, hz) });
+const rectBox = ([x1, z1, x2, z2], h = 0) => makeBox((x1 + x2) / 2, (z1 + z2) / 2, (x2 - x1) / 2, (z2 - z1) / 2, 0, h);
+// Signed distance from a point to a box (negative inside)
+const boxDist = (b, x, z) => {
+  const dx = x - b.x, dz = z - b.z, qx = abs(dx * b.c - dz * b.s) - b.hx, qz = abs(dx * b.s + dz * b.c) - b.hz;
+  return qx > 0 || qz > 0 ? hypot(max(qx, 0), max(qz, 0)) : max(qx, qz);
+};
+const inBox = (b, x, z) => boxDist(b, x, z) <= 0;
+// Push-out of a circle from a solid. Fills hit and returns true when touching.
+const hit = { x: 0, z: 0, d: 0 };
+const hitBox = (b, x, z, r) => {
+  const dx = x - b.x, dz = z - b.z;
+  if (abs(dx) > b.R + r || abs(dz) > b.R + r) return false;
+  const lx = dx * b.c - dz * b.s, lz = dx * b.s + dz * b.c, ox = b.hx - abs(lx), oz = b.hz - abs(lz);
+  let nx, nz, d;
+  if (ox > 0 && oz > 0) {
+    if (ox < oz) { nx = lx < 0 ? -1 : 1; nz = 0; d = ox + r; } else { nx = 0; nz = lz < 0 ? -1 : 1; d = oz + r; }
+  } else {
+    const ex = lx - clamp(lx, -b.hx, b.hx), ez = lz - clamp(lz, -b.hz, b.hz), e = hypot(ex, ez);
+    if (e >= r || e === 0) return false;
+    nx = ex / e; nz = ez / e; d = r - e;
+  }
+  hit.x = nx * b.c + nz * b.s; hit.z = -nx * b.s + nz * b.c; hit.d = d;
+  return true;
+};
+const hitPoly = (p, x, z, r) => {
+  if (x < p.x0 - r || x > p.x1 + r || z < p.z0 - r || z > p.z1 + r) return false;
+  nearestEdge(p.pts, x, z);
+  const inside = inPoly(p.pts, x, z), d = near.d;
+  if (!inside && d >= r) return false;
+  const k = d < 1e-6 ? 0 : (inside ? -1 : 1) / d;
+  hit.x = (x - near.x) * k; hit.z = (z - near.z) * k; hit.d = inside ? d + r : r - d;
+  return true;
+};
+
+const lands = Object.entries(MAP.land).map(([name, pts]) => ({ name, pts,
+  x0: min(...pts.map(p => p[0])), x1: max(...pts.map(p => p[0])), z0: min(...pts.map(p => p[1])), z1: max(...pts.map(p => p[1])) }));
+const bridges = MAP.bridges.map(b => rectBox(b)), piers = MAP.piers.map(b => rectBox(b));
+const barges = MAP.barges.map(([x, z, t]) => makeBox(x, z, 11, 3.5, t, 2.6));
+const houseboat = makeBox(...P.houseboat, 9, 1.75);
+const plank = makeBox(P.houseboat[0], -424.6, 1.1, 2);          // gangplank from the basin edge to the houseboat
+const decks = [...bridges, ...piers, houseboat, plank];
+const boatBoxes = [...bridges, ...piers, ...barges];            // things that stop boats, besides land
+const walkable = (x, z) => {
+  for (const d of decks) if (inBox(d, x, z)) return true;
+  if (abs(x) > EDGE_X || abs(z) > EDGE_Z || inPoly(MAP.basin, x, z)) return false;
+  for (const l of lands) if (inPoly(l.pts, x, z)) return true;
+  return false;
+};
+// Distance from a point on the water to the nearest thing a boat can hit (negative inside it)
+const waterClear = (x, z) => {
+  let d = min(EDGE_X - abs(x), EDGE_Z - abs(z)) + 6;
+  for (const l of lands) {
+    if (x < l.x0 - d || x > l.x1 + d || z < l.z0 - d || z > l.z1 + d) continue;
+    nearestEdge(l.pts, x, z); d = min(d, inPoly(l.pts, x, z) ? -near.d : near.d);
+  }
+  for (const b of boatBoxes) d = min(d, boxDist(b, x, z));
+  return d;
+};
+
+/* ============================================================================
+   Buildings (each record is ready for a later property system)
+   ========================================================================== */
+const AREAS = { northBank: 'Lymehouse', canneryWarf: 'Cannery Warf', westIndies: 'West Indies', isleOfHounds: 'Isle of Hounds', westBank: 'Rotherhythe' };
+const buildings = [];
+const addBuilding = (type, area, x, z, w, d, h) => {
+  const b = { type, area, price: 'not for sale', owner: 'not for sale', w, d, height: h, box: makeBox(x, z, w / 2, d / 2, 0, LAND_Y + h) };
+  buildings.push(b); return b;
+};
+const sample = (pts, gap, closed) => {
+  const out = [];
+  for (let i = closed ? 0 : 1; i < pts.length; i++) {
+    const [ax, az] = pts[(i || pts.length) - 1], [bx, bz] = pts[i], n = Math.ceil(hypot(bx - ax, bz - az) / gap);
+    for (let k = 0; k <= n; k++) out.push([lerp(ax, bx, k / n), lerp(az, bz, k / n)]);
+  }
+  return out;
+};
+const onMapEdge = (a, b) => (abs(a[0]) === EDGE_X && a[0] === b[0]) || (abs(a[1]) === EDGE_Z && a[1] === b[1]);
+const shoreEdges = [];
+for (const l of [...lands.map(l => l.pts), MAP.basin])
+  l.forEach((b, i) => { const a = l[(i || l.length) - 1]; if (!onMapEdge(a, b)) shoreEdges.push([a, b, l]); });
+const shorePts = shoreEdges.flatMap(([a, b]) => sample([a, b], 3));
+const roadPts = MAP.roads.flatMap(r => sample(r, 3));
+MAP.towers.forEach(([x, z, w, d, h], i) => addBuilding('tower', i < 3 ? 'Cannery Warf' : 'West Indies', x, z, w, d, h));
+const yard = addBuilding('boatyard', 'Lymehouse', ...P.boatyard, 28, 18, 8);
+{
+  const corridor = [...sample([[-116,-360],[-60,-290],[10,-200],[14,-60],[10,120],[-10,330],[-96,476]], 12),
+                    ...sample([[74,-65],[118,-100],[100,-151],[100,-212],[85,-262],[95,-362],[40,-400],[-60,-405],[-150,-416]], 12)];
+  const far = (pts, b, d) => pts.every(([x, z]) => boxDist(b, x, z) >= d);
+  const sites = [], U = 3.2;
+  for (let gx = -388; gx < 400; gx += 23) for (let gz = -548; gz < 560; gz += 23) {
+    const x = gx + (rnd() - .5) * 7, z = gz + (rnd() - .5) * 7, kind = rnd(), turn = rnd() < .5;
+    let type, w, d, h;
+    if (kind < .5) { type = 'terrace'; w = U * (4 + floor(rnd() * 3)); d = U * 3; h = U * 3; }
+    else if (kind < .85) { type = 'warehouse'; w = U * (5 + floor(rnd() * 3)); d = U * (4 + floor(rnd() * 2)); h = U * (3 + floor(rnd() * 3)); }
+    else { type = 'flats'; w = U * 4; d = U * 4; h = U * (5 + floor(rnd() * 2)); }
+    if (turn) [w, d] = [d, w];
+    const land = lands.find(l => inPoly(l.pts, x, z));
+    let score = 60 * rnd(); let best = Infinity;
+    for (const c of corridor) best = min(best, hypot(c[0] - x, c[1] - z));
+    score += best;
+    if (land) sites.push({ type, x, z, w, d, h: min(h, 20), land, score });
+  }
+  sites.sort((a, b) => a.score - b.score);
+  let n = 0;
+  for (const s of sites) {
+    if (n >= 250) break;
+    const b = makeBox(s.x, s.z, s.w / 2, s.d / 2);
+    if (abs(s.x) + b.hx > 398 || abs(s.z) + b.hz > 558) continue;
+    if (!far(shorePts, b, 8.2) || inPoly(MAP.basin, s.x, s.z) || !far(roadPts, b, ROAD_HALF + 10.1) || !far(Object.values(P), b, 25)) continue;
+    if (buildings.some(o => abs(o.box.x - s.x) < o.box.hx + b.hx + 3 && abs(o.box.z - s.z) < o.box.hz + b.hz + 3)) continue;
+    addBuilding(s.type, s.land.name === 'northBank' && s.x > 0 ? 'Popplar' : AREAS[s.land.name], s.x, s.z, s.w, s.d, s.h); n++;
+  }
+}
+const parapets = MAP.bridges.flatMap(([x1, z1, x2, z2]) => [rectBox([x1, z1, x1 + .5, z2], 2.5), rectBox([x2 - .5, z1, x2, z2], 2.5)]);
+const cabin = makeBox(P.houseboat[0], P.houseboat[1] - .35, 6.5, 1.1, 0, 3.6);
+const blocks = [...buildings.map(b => b.box), ...parapets, cabin];   // things that stop cars and people
+const landClear = (x, z, r) => {
+  for (let i = 0; i < 8; i++) if (!walkable(x + sin(i * PI / 4) * r, z + cos(i * PI / 4) * r)) return false;
+  for (const b of blocks) if (boxDist(b, x, z) < r) return false;
+  return walkable(x, z);
+};
+const nearestQuay = (x, z, r) => {
+  for (let ring = 0; ring < 200; ring += .5) {
+    const n = max(1, floor(ring * 3));
+    for (let i = 0; i < n; i++) {
+      const a = i / n * 2 * PI, qx = x + sin(a) * ring, qz = z + cos(a) * ring;
+      if (landClear(qx, qz, r)) return [qx, qz];
+    }
+  }
+  return P.playerStart;
+};
+
+/* ============================================================================
+   Route finding on an 8 m grid. Used by the police, the guide arrow and R.
+   ========================================================================== */
+const CELL = 8, NX = 100, NZ = 140, N = NX * NZ;
+const cellX = i => -396 + CELL * (i % NX), cellZ = i => -556 + CELL * floor(i / NX);
+const cellAt = (x, z) => clamp(floor((x + 400) / CELL), 0, NX - 1) + NX * clamp(floor((z + 560) / CELL), 0, NZ - 1);
+const waterCost = new Float32Array(N), landCost = new Float32Array(N);
+for (let i = 0; i < N; i++) {
+  const x = cellX(i), z = cellZ(i), c = waterClear(x, z);
+  waterCost[i] = c < 4 ? 0 : c < 9 ? 3 : c < 16 ? 1.6 : 1;                     // 0 means blocked
+  let road = Infinity; for (const p of roadPts) road = min(road, hypot(p[0] - x, p[1] - z));
+  landCost[i] = !landClear(x, z, 1.6) ? 0 : road < 7 ? 1 : landClear(x, z, 4) ? 2.5 : 5;
+}
+const STEPS = [[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],[1,1,1.414],[1,-1,1.414],[-1,1,1.414],[-1,-1,1.414]];
+const heapI = new Int32Array(N * 8), heapD = new Float32Array(N * 8);
+const openCell = (cost, x, z) => {                       // nearest usable cell to a point
+  const c = cellAt(x, z); if (cost[c]) return c;
+  let best = c, bd = Infinity;
+  for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) {
+    const i = c % NX + dx, j = floor(c / NX) + dz; if (i < 0 || j < 0 || i >= NX || j >= NZ) continue;
+    const k = i + j * NX, d = hypot(cellX(k) - x, cellZ(k) - z); if (cost[k] && d < bd) { bd = d; best = k; }
+  }
+  return best;
+};
+const buildField = (cost, x, z, out = new Float32Array(N)) => {   // distance to (x, z) from every cell
+  out.fill(Infinity);
+  let n = 0;
+  const push = (i, d) => { let k = n++; while (k) { const p = (k - 1) >> 1; if (heapD[p] <= d) break; heapI[k] = heapI[p]; heapD[k] = heapD[p]; k = p; } heapI[k] = i; heapD[k] = d; };
+  const s = openCell(cost, x, z); out[s] = 0; push(s, 0);
+  while (n) {
+    const i = heapI[0], d = heapD[0], li = heapI[--n], ld = heapD[n];
+    for (let k = 0; ;) { let c = 2 * k + 1; if (c >= n) { heapI[k] = li; heapD[k] = ld; break; }
+      if (c + 1 < n && heapD[c + 1] < heapD[c]) c++; if (heapD[c] >= ld) { heapI[k] = li; heapD[k] = ld; break; }
+      heapI[k] = heapI[c]; heapD[k] = heapD[c]; k = c; }
+    if (d > out[i]) continue;
+    const ix = i % NX, iz = floor(i / NX);
+    for (const [dx, dz, w] of STEPS) {
+      const jx = ix + dx, jz = iz + dz; if (jx < 0 || jz < 0 || jx >= NX || jz >= NZ) continue;
+      const j = jx + jz * NX; if (!cost[j] || (dx && dz && (!cost[ix + dx + iz * NX] || !cost[ix + jz * NX]))) continue;
+      const nd = d + w * cost[j]; if (nd < out[j]) { out[j] = nd; push(j, nd); }
+    }
+  }
+  return out;
+};
+const trace = (field, cost, x, z, count) => {            // walk downhill to the target
+  const path = []; let i = openCell(cost, x, z);
+  if (!isFinite(field[i])) return path;
+  while (count-- > 0 && field[i] > 0) {
+    let b = i; const ix = i % NX, iz = floor(i / NX);
+    for (const [dx, dz] of STEPS) { const jx = ix + dx, jz = iz + dz; if (jx < 0 || jz < 0 || jx >= NX || jz >= NZ) continue;
+      const j = jx + jz * NX; if (field[j] < field[b]) b = j; }
+    if (b === i) break; i = b; path.push([cellX(i), cellZ(i)]);
+  }
+  return path;
+};
+const fieldCache = new Map();
+const fieldTo = (kind, pt) => { const k = kind + pt; if (!fieldCache.has(k)) fieldCache.set(k, buildField(kind === 'water' ? waterCost : landCost, ...pt)); return fieldCache.get(k); };
+const clearLine = (ax, az, bx, bz, need) => {
+  const n = Math.ceil(hypot(bx - ax, bz - az) / 6);
+  for (let i = 1; i < n; i++) if (waterClear(lerp(ax, bx, i / n), lerp(az, bz, i / n)) < need) return false;
+  return true;
+};
+
+/* ============================================================================
+   Renderer, sky, light
+   ========================================================================== */
+const view = $('view');
+const renderer = new THREE.WebGLRenderer({ canvas: view, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(min(devicePixelRatio || 1, 2));
+renderer.shadowMap.enabled = true;
+const scene = new THREE.Scene(), HORIZON = new THREE.Color(0x35507f);
+scene.fog = new THREE.Fog(HORIZON, 130, 1050);
+const camera = new THREE.PerspectiveCamera(TUNING.camera.fov, 1, .4, 2600);
+const resize = () => { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / max(1, innerHeight); camera.updateProjectionMatrix(); };
+addEventListener('resize', resize); resize();
+
+scene.add(new THREE.HemisphereLight(0x9db8ec, 0x525a70, 2.1));
+const MOON = new THREE.Vector3(-.45, .72, .52).normalize();
+const moon = new THREE.DirectionalLight(0xcfdcff, 2.1);
+moon.castShadow = true; moon.shadow.mapSize.set(1024, 1024); moon.shadow.bias = -.002; moon.shadow.normalBias = .15;
+Object.assign(moon.shadow.camera, { left: -60, right: 60, top: 60, bottom: -60, near: 1, far: 260 });
+scene.add(moon, moon.target);
+
+const canvasTex = (w, h, draw, srgb = true) => {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+};
+const glowTex = canvasTex(64, 64, g => { const r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  r.addColorStop(0, '#fff'); r.addColorStop(.25, 'rgba(255,255,255,.55)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); });
+const glowMat = (color, opacity = 1) => new THREE.SpriteMaterial({ map: glowTex, color, opacity, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, transparent: true });
+const glow = (parent, color, size, x, y, z, opacity) => { const s = new THREE.Sprite(glowMat(color, opacity)); s.scale.setScalar(size); s.position.set(x, y, z); parent.add(s); return s; };
+
+const sky = new THREE.Group(); scene.add(sky);
+{
+  const g = new THREE.SphereGeometry(1800, 24, 16), col = [], top = new THREE.Color(0x0c1b45), c = new THREE.Color();
+  for (let i = 0; i < g.attributes.position.count; i++) { const y = clamp(g.attributes.position.getY(i) / 1800, 0, 1); c.copy(HORIZON).lerp(top, min(1, pow01(y * 1.7))); col.push(c.r, c.g, c.b); }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  const dome = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false })); dome.renderOrder = -10; sky.add(dome);
+  const st = []; for (let i = 0; i < 260; i++) { const a = rnd() * 2 * PI, e = .2 + rnd() * 1.2; st.push(sin(a) * cos(e) * 1700, sin(e) * 1700, cos(a) * cos(e) * 1700); }
+  const stars = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(st, 3)), new THREE.PointsMaterial({ color: 0xbfd0ff, size: 1.8, sizeAttenuation: false, fog: false, depthWrite: false }));
+  stars.renderOrder = -9; sky.add(stars);
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(62, 32), new THREE.MeshBasicMaterial({ color: 0xf6f3e4, fog: false, depthWrite: false }));
+  disc.position.set(-820, 420, 1320); disc.lookAt(0, 0, 0); disc.renderOrder = -8; sky.add(disc);
+  glow(sky, 0x8fa8e8, 620, -820, 420, 1320, .6).renderOrder = -9;
+}
+function pow01(v) { return sqrt(clamp(v, 0, 1)); }
+
+/* ---------- water: one plane, ripple worked out in the shader ---------- */
+const water = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000).rotateX(-PI / 2), new THREE.ShaderMaterial({
+  uniforms: { t: { value: 0 }, fogC: { value: HORIZON }, moon: { value: MOON }, deep: { value: new THREE.Color(0x12294f) }, pale: { value: new THREE.Color(0x4b6ca6) } },
+  vertexShader: `varying vec3 w; void main(){ vec4 p=modelMatrix*vec4(position,1.); w=p.xyz; gl_Position=projectionMatrix*viewMatrix*p; }`,
+  fragmentShader: `uniform float t; uniform vec3 fogC,moon,deep,pale; varying vec3 w;
+    vec2 wave(vec2 p,vec2 d,float f,float s){ return d*cos(dot(p,d)*f+t*s); }
+    void main(){
+      vec3 v=cameraPosition-w; float dist=length(v); v/=dist;
+      vec2 g=wave(w.xz,vec2(.8,.6),.55,1.1)*.5+wave(w.xz,vec2(-.45,.89),.9,1.5)*.45+wave(w.xz,vec2(.97,-.24),1.9,2.1)*.35+wave(w.xz,vec2(.2,.98),3.1,2.8)*.25;
+      g*=.16/(1.+dist*.012);
+      vec3 n=normalize(vec3(-g.x,1.,-g.y));
+      float f=pow(1.-max(dot(n,v),0.),3.);
+      vec3 c=mix(deep,pale,clamp(f*1.05+(g.x+g.y)*.9,0.,1.));
+      c+=vec3(.75,.8,.95)*pow(max(dot(reflect(-moon,n),v),0.),90.)*.9;
+      gl_FragColor=vec4(mix(c,fogC,smoothstep(130.,1050.,dist)),1.);
+      #include <colorspace_fragment>
+    }` }));
+scene.add(water);
+
+/* ============================================================================
+   World meshes
+   ========================================================================== */
+const mats = {};
+const mat = (color, emissive = 0) => mats[color + '/' + emissive] ??= new THREE.MeshLambertMaterial({ color, emissive });
+const mesh = (parent, geo, material, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, material); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; parent.add(m); return m; };
+const box = (parent, w, h, d, color, x, y, z, emissive) => mesh(parent, new THREE.BoxGeometry(w, h, d), mat(color, emissive), x, y, z);
+const dummy = new THREE.Object3D();
+const instanced = (geo, material, list, place, shadow) => {
+  const m = new THREE.InstancedMesh(geo, material, list.length);
+  list.forEach((it, i) => { dummy.position.set(0, 0, 0); dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 1, 1); place(it, dummy, i); dummy.updateMatrix(); m.setMatrixAt(i, dummy.matrix); });
+  m.castShadow = m.receiveShadow = !!shadow; scene.add(m); return m;
+};
+
+/* land: the drawn shape runs on past the map edge so the world has no visible end */
+const push = ([x, z]) => [abs(x) === EDGE_X ? x * 3.5 : x, abs(z) === EDGE_Z ? z * 2.6 : z];
+const paving = canvasTex(256, 256, (g, w) => { g.fillStyle = '#e4e4e4'; g.fillRect(0, 0, w, w);
+  for (let i = 0; i < 16; i++) { const v = 205 + floor(rnd() * 50); g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(i % 4 * 64 + 1, floor(i / 4) * 64 + 1, 62, 62); } });
+paving.wrapS = paving.wrapT = THREE.RepeatWrapping; paving.repeat.set(1 / 16, 1 / 16);   // 4 m slabs
+const GROUND = { northBank: 0x69707a, canneryWarf: 0x757c8a, westIndies: 0x707885, isleOfHounds: 0x667365, westBank: 0x6a7163 };
+for (const l of lands) {
+  const s = new THREE.Shape(l.pts.map(p => { const q = push(p); return new THREE.Vector2(q[0], -q[1]); }));
+  if (l.name === 'northBank') s.holes.push(new THREE.Path(MAP.basin.map(p => new THREE.Vector2(p[0], -p[1]))));
+  const g = new THREE.ExtrudeGeometry(s, { depth: LAND_Y + 1, bevelEnabled: false }).rotateX(-PI / 2).translate(0, -1, 0);
+  const m = new THREE.Mesh(g, [new THREE.MeshLambertMaterial({ color: GROUND[l.name], map: paving }), mat(0x8b8577)]); m.receiveShadow = true; scene.add(m);
+}
+/* pale kerb along every quay, so the banks read at night */
+const along = ([a, b], d, w, h, y) => { const dx = b[0] - a[0], dz = b[1] - a[1]; d.position.set((a[0] + b[0]) / 2, y, (a[1] + b[1]) / 2); d.rotation.y = atan2(dx, dz); d.scale.set(w, h, hypot(dx, dz)); };
+const cube = new THREE.BoxGeometry(1, 1, 1);
+instanced(cube, mat(0xd8d2bd, 0x2a2a2a), shoreEdges, (e, d) => along(e, d, .8, .5, 1.42));
+
+/* roads */
+const offset = (m, k) => { m.polygonOffset = true; m.polygonOffsetFactor = k; m.polygonOffsetUnits = k; return m; };
+const roadSegs = MAP.roads.flatMap(r => r.slice(1).map((b, i) => [r[i], b]));
+const flat = new THREE.PlaneGeometry(1, 1).rotateX(-PI / 2), disc = new THREE.CircleGeometry(1, 20).rotateX(-PI / 2);
+const roadMat = offset(new THREE.MeshLambertMaterial({ color: 0x3d434f }), -2);
+instanced(flat, roadMat, roadSegs, (e, d) => along(e, d, 12, 1, 1.53)).receiveShadow = true;
+instanced(disc, roadMat, MAP.roads.flat(), (p, d) => { d.position.set(p[0], 1.53, p[1]); d.scale.set(6, 1, 6); }).receiveShadow = true;
+const dashes = roadSegs.flatMap(([a, b]) => { const L = hypot(b[0] - a[0], b[1] - a[1]), n = floor(L / 9), o = []; for (let i = 0; i < n; i++) { const t = (i + .5) / n, u = 1.6 / L; o.push([[lerp(a[0], b[0], t - u), lerp(a[1], b[1], t - u)], [lerp(a[0], b[0], t + u), lerp(a[1], b[1], t + u)]]); } return o; });
+instanced(flat, offset(new THREE.MeshBasicMaterial({ color: 0xc9cdd6 }), -4), dashes, (e, d) => along(e, d, .22, 1, 1.56));
+
+/* bridges, piers, barges */
+bridges.forEach(b => box(scene, b.hx * 2, .7, b.hz * 2, 0x7d7566, b.x, 1.14, b.z));
+parapets.forEach(b => box(scene, b.hx * 2, 1.1, b.hz * 2, 0xb9ae93, b.x, 2.05, b.z));
+piers.forEach(b => {
+  box(scene, b.hx * 2, .35, b.hz * 2, 0xa88a61, b.x, 1.33, b.z);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(scene, .35, 2.6, .35, 0x6d573b, b.x + sx * (b.hx - .2), .7, b.z + sz * (b.hz - .2));
+});
+const lampAt = [];                                        // [x, y, z, colour, size]
+barges.forEach((b, i) => {
+  const g = new THREE.Group(); g.position.set(b.x, 0, b.z); g.rotation.y = MAP.barges[i][2]; scene.add(g);
+  box(g, 22, 1.7, 7, 0x8d5433, 0, .55, 0); box(g, 22.1, .25, 7.1, 0xd9b48a, 0, 1.45, 0);
+  box(g, 5.6, .9, 5, 0x6b4630, -2, 1.9, 0); box(g, 5.6, .9, 5, 0x6b4630, 4.4, 1.9, 0); box(g, 3, 2, 4.4, 0xb7a07c, -8.2, 2.4, 0);
+  for (const e of [-10.6, 10.6]) lampAt.push([b.x + b.c * e, 2.7, b.z - b.s * e, 0xffa040, 4]);
+});
+
+/* houseboat and boatyard */
+{
+  const [hx, hz] = P.houseboat;
+  box(scene, 18, 1.9, 3.5, 0x2f6b57, hx, .55, hz); box(scene, 13, 2.1, 2.2, 0xd9cfb4, hx, 2.55, hz - .35); box(scene, 13.5, .2, 2.7, 0x8e3b36, hx, 3.7, hz - .35);
+  for (let i = -2; i <= 2; i++) box(scene, 1.3, .8, .08, 0xffd98a, hx + i * 2.4, 2.75, hz + .78, 0xffb84d);
+  box(scene, 2.2, .14, 4, 0xa88a61, plank.x, 1.5, plank.z); lampAt.push([hx + 7, 4, hz + .5, 0xffb45e, 5]);
+  const [yx, yz] = P.boatyard;
+  box(scene, 28, 8, 18, 0x3f6f8c, yx, 5.5, yz); box(scene, 28.8, .6, 18.8, 0x27455a, yx, 9.7, yz);
+  box(scene, 11, 5.6, .2, 0xffe2a8, yx + 5, 4.3, yz - 9.05, 0xc98f3c);
+  for (let i = 0; i < 4; i++) box(scene, .25, 5.6, .3, 0x27455a, yx + 1.2 + i * 2.55, 4.3, yz - 9.1);
+  const sign = canvasTex(512, 96, (g, w, h) => { g.fillStyle = '#f2ead6'; g.fillRect(0, 0, w, h); g.fillStyle = '#1b3b52'; g.font = '700 62px "Gill Sans","Trebuchet MS",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText("Tess's boatyard", w / 2, h / 2 + 3); });
+  const sm = mesh(scene, new THREE.PlaneGeometry(13, 2.4), new THREE.MeshBasicMaterial({ map: sign }), yx + 5, 8.4, yz - 9.15); sm.rotation.y = PI;
+  const side = mesh(scene, sm.geometry, sm.material, yx + 14.1, 7, yz); side.rotation.y = PI / 2;   // faces the road you arrive on
+  lampAt.push([yx - 6, 6.5, yz - 9.6, 0xffc070, 9]);
+}
+
+/* filler buildings and towers: one instanced mesh each, windows drawn on a canvas */
+const windowPair = (lit, wall, frame, colours, ww, wh) => {
+  const on = []; for (let i = 0; i < 64; i++) on.push(rnd() < lit ? colours[floor(rnd() * colours.length)] : null);
+  const draw = glowOnly => (g, w) => { const c = w / 8; g.fillStyle = glowOnly ? '#000' : wall; g.fillRect(0, 0, w, w);
+    for (let i = 0; i < 64; i++) { const x = (i % 8 + (1 - ww) / 2) * c, y = (floor(i / 8) + (1 - wh) / 2) * c;
+      if (!glowOnly) { g.fillStyle = frame; g.fillRect(x - 2, y - 2, c * ww + 4, c * wh + 4); g.fillStyle = '#1b2437'; g.fillRect(x, y, c * ww, c * wh); }
+      if (on[i]) { g.fillStyle = on[i]; g.fillRect(x, y, c * ww, c * wh); } } };
+  return [false, true].map(k => { const t = canvasTex(512, 512, draw(k)); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; });
+};
+const windowMat = ([map, emissiveMap], tile) => {
+  const m = new THREE.MeshLambertMaterial({ map, emissive: 0xffffff, emissiveMap, emissiveIntensity: .85 });
+  m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <uv_vertex>', `#include <uv_vertex>
+    vec2 wk = abs(normal.y) > .5 ? vec2(0.) : vec2(abs(normal.x) > .5 ? instanceMatrix[2].z : instanceMatrix[0].x, instanceMatrix[1].y) / ${tile.toFixed(2)};
+    vec2 wu = uv * wk + floor(fract(instanceMatrix[3].xz * vec2(.137, .071)) * 8.) / 8.;
+    vMapUv = wu; vEmissiveMapUv = wu;`); };
+  return m;
+};
+const unit = new THREE.BoxGeometry(1, 1, 1).translate(0, .5, 0), tint = new THREE.Color();
+const LOOKS = { terrace: [0xc98d74, 0xb87e69, 0xd0a68a], warehouse: [0xa8795f, 0x8f7a6c, 0xb39a7c], flats: [0xaab2c0, 0x9aa7b8, 0xbab4a8] };
+const warm = ['#ffd58a', '#ffc469', '#ffe3ae', '#f9b65a', '#cfe0ff'];
+const filler = buildings.filter(b => LOOKS[b.type]), towers = buildings.filter(b => b.type === 'tower');
+const placeB = (b, d) => { d.position.set(b.box.x, LAND_Y, b.box.z); d.scale.set(b.w, b.height, b.d); };
+const fm = instanced(unit, windowMat(windowPair(.38, '#d6d0ca', '#efe9df', warm, .42, .52), 25.6), filler, placeB, true);
+filler.forEach((b, i) => fm.setColorAt(i, tint.setHex(LOOKS[b.type][i % 3])));
+instanced(cube, mat(0x4d5363), filler, (b, d) => { d.position.set(b.box.x, LAND_Y + b.height + .2, b.box.z); d.scale.set(b.w + .6, .5, b.d + .6); });
+const tm = instanced(unit, windowMat(windowPair(.36, '#8d9bb5', '#a9b6cc', ['#ffe9b8', '#fff3d6', '#cfe4ff', '#ffdf9a'], .7, .6), 28), towers, placeB, true);
+towers.forEach((b, i) => tm.setColorAt(i, tint.setHex([0xb9c6dd, 0xa3b3c9, 0xb0b7c6, 0xc2b8a5, 0xa9bcc0][i])));
+towers.slice(1).forEach(b => box(scene, b.w * .7, 5, b.d * .7, 0x66728a, b.box.x, LAND_Y + b.height + 2.5, b.box.z));
+const t1 = towers[0], pyramid = mesh(scene, new THREE.ConeGeometry(t1.w * .707, 26, 4).rotateY(PI / 4), mat(0xa9bbd6, 0x26334d), t1.box.x, LAND_Y + t1.height + 13, t1.box.z);
+const beacon = glow(scene, 0xff2b2b, 26, t1.box.x, LAND_Y + t1.height + 28, t1.box.z); pyramid.castShadow = false;
+
+/* lamps along roads and quays: glowing points plus pools of light, no real lights */
+const posts = [];
+for (const [a, b] of roadSegs) { const L = hypot(b[0] - a[0], b[1] - a[1]), nx = (b[1] - a[1]) / L, nz = -(b[0] - a[0]) / L, n = max(1, floor(L / 30));
+  for (let i = 0; i < n; i++) { const t = (i + .5) / n, s = i % 2 ? 7.3 : -7.3, x = lerp(a[0], b[0], t) + nx * s, z = lerp(a[1], b[1], t) + nz * s;
+    if (walkable(x, z) && roadPts.every(p => hypot(p[0] - x, p[1] - z) > 6.6)) posts.push([x, z, 6]); } }
+for (const [a, b, poly] of shoreEdges) { const L = hypot(b[0] - a[0], b[1] - a[1]), n = floor(L / 42);
+  for (let i = 0; i < n; i++) { const t = (i + .5) / n; let nx = (b[1] - a[1]) / L * 3, nz = -(b[0] - a[0]) / L * 3; const x = lerp(a[0], b[0], t), z = lerp(a[1], b[1], t);
+    if (!walkable(x + nx, z + nz)) { nx = -nx; nz = -nz; }
+    if (landClear(x + nx, z + nz, 2) && roadPts.every(p => hypot(p[0] - x - nx, p[1] - z - nz) > 8)) posts.push([x + nx, z + nz, 4]); } }
+for (const b of piers) posts.push([b.x + (b.hx > b.hz ? (b.x > 0 ? -1 : 1) * (b.hx - .5) : 1.6), b.z + (b.hz > b.hx ? b.hz - .5 : 1.6), 3.4]);
+instanced(cube, mat(0x39415a), posts, ([x, z, h], d) => { d.position.set(x, LAND_Y + h / 2, z); d.scale.set(.18, h, .18); });
+posts.forEach(([x, z, h]) => lampAt.push([x, LAND_Y + h, z, 0xffbe70, h > 5 ? 7 : 5]));
+instanced(disc, offset(new THREE.MeshBasicMaterial({ map: (() => { const t = glowTex.clone(); return t; })(), color: 0xffb765, transparent: true, opacity: .42, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }), -6), posts, ([x, z, h], d) => { d.position.set(x, 1.6, z); d.scale.setScalar(h * 1.6); });
+{
+  const by = {}; lampAt.forEach(l => (by[l[4]] ??= []).push(l));
+  for (const size in by) { const pos = [], col = []; by[size].forEach(l => { pos.push(l[0], l[1], l[2]); tint.setHex(l[3]); col.push(tint.r, tint.g, tint.b); });
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    scene.add(new THREE.Points(g, new THREE.PointsMaterial({ map: glowTex, size: +size * .55, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }))); }
+}
+
+/* ============================================================================
+   People and vehicles. Every model faces +z.
+   ========================================================================== */
+const person = (jacket, trousers, hair) => {
+  const g = new THREE.Group(); g.rotation.order = 'YXZ';
+  const limb = (w, h, c, x, y) => { const p = new THREE.Group(); p.position.set(x, y, 0); box(p, w, h, w, c, 0, -h / 2, 0); g.add(p); return p; };
+  const legs = [limb(.22, .82, trousers, -.14, .82), limb(.22, .82, trousers, .14, .82)];
+  box(g, .56, .68, .32, jacket, 0, 1.15, 0, new THREE.Color(jacket).multiplyScalar(.25).getHex());
+  const arms = [limb(.17, .66, jacket, -.38, 1.45), limb(.17, .66, jacket, .38, 1.45)];
+  box(g, .3, .32, .3, 0xe0ab88, 0, 1.68, 0); box(g, .34, .14, .34, hair, 0, 1.87, -.02);
+  g.userData.swing = (p, a) => { legs[0].rotation.x = sin(p) * a; legs[1].rotation.x = -sin(p) * a; arms[0].rotation.x = -sin(p) * a; arms[1].rotation.x = sin(p) * a; };
+  return g;
+};
+const hull = (L, W, H, color) => {                        // pointed bow at +z
+  const s = new THREE.Shape(); s.moveTo(-W / 2, -L / 2); s.lineTo(W / 2, -L / 2); s.lineTo(W / 2, L * .12); s.quadraticCurveTo(W * .42, L * .36, 0, L / 2); s.quadraticCurveTo(-W * .42, L * .36, -W / 2, L * .12); s.closePath();
+  return new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: H, bevelEnabled: false }).rotateX(-PI / 2).scale(1, 1, -1).translate(0, -H * .35, 0), new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide }));
+};
+const makeBoat = police => {
+  const g = new THREE.Group(); g.rotation.order = 'YXZ';
+  const a = hull(8, 2.7, 1.05, police ? 0xf1f4fa : 0xe9e4d6), b = hull(8.1, 2.8, .28, police ? 0x2b57d9 : 0xc2383f); b.position.y = .28; a.castShadow = true; g.add(a, b);
+  const d = hull(7.2, 2.1, .1, police ? 0x8b93a6 : 0x9c7a52); d.position.y = .7; g.add(d);
+  box(g, .9, 1, .8, 0x2a2f3c, 0, .75, -4.1);
+  if (police) { box(g, 1.9, 1.3, 2.1, 0xf1f4fa, 0, 1.35, -.3); box(g, 1.95, .55, 1.7, 0x1e2a48, 0, 1.55, -.1); box(g, 1.7, .18, .35, 0x2b57d9, 0, 2.1, -.3);
+    g.userData.lights = [glow(g, 0x2f6bff, 7, -.7, 2.35, -.3), glow(g, 0x2f6bff, 7, .7, 2.35, -.3)];
+  } else { const s = box(g, 2, .7, .08, 0xa9c6e8, 0, 1.15, .9, 0x24385c); s.rotation.x = -.45; box(g, .7, .5, .6, 0x3b2b25, -.5, .95, -.6); box(g, .7, .5, .6, 0x3b2b25, .55, .95, -.6);
+    g.userData.lamp = glow(g, 0xfff0c8, 3.4, 0, .95, 4); }
+  return g;
+};
+const danny = person(0xff7a1a, 0x2d3650, 0x3a2418), hero = person(0x3fb8c9, 0x272d3d, 0x1d1a22);
+scene.add(danny, hero);
+const boatG = makeBoat(false); scene.add(boatG);
+const seatHero = person(0x3fb8c9, 0x272d3d, 0x1d1a22), seatDanny = person(0xff7a1a, 0x2d3650, 0x3a2418);
+seatHero.position.set(-.5, .32, -.2); seatDanny.position.set(.55, .32, -.5); boatG.add(seatHero, seatDanny);
+const crates = new THREE.Group(); boatG.add(crates);
+[[-.45, 1.15, 2], [.45, 1.15, 2], [0, 1.15, 2.85], [0, 1.9, 2.1], [-.5, 1.15, -2.3], [.5, 1.15, -2.4]].forEach(([x, y, z]) => { box(crates, .8, .75, .8, 0xd29a4f, x, y, z); box(crates, .84, .12, .84, 0x8a5e28, x, y, z); });
+const policeG = [makeBoat(true), makeBoat(true)];
+const policeL = policeG.map(g => { scene.add(g); const l = new THREE.PointLight(0x3a72ff, 0, 60, 1.4); l.position.y = 4; g.add(l); return l; });
+const carG = new THREE.Group(), wheels = []; scene.add(carG); carG.rotation.order = 'YXZ';
+box(carG, 1.9, .62, 4.4, 0xd8b43c, 0, .72, 0); box(carG, 1.62, .58, 2.2, 0x1e2a44, 0, 1.3, -.25); box(carG, 1.66, .1, 1.9, 0xd8b43c, 0, 1.62, -.25);
+for (const [x, z] of [[-.9, 1.4], [.9, 1.4], [-.9, -1.4], [.9, -1.4]]) { const w = new THREE.Group(); w.position.set(x, .36, z); mesh(w, new THREE.CylinderGeometry(.37, .37, .26, 12).rotateZ(PI / 2), mat(0x171a22)); carG.add(w); wheels.push(w); }
+for (const x of [-.65, .65]) { box(carG, .4, .2, .08, 0xfff4d0, x, .8, 2.21, 0xfff0c0); box(carG, .4, .2, .08, 0xd9262f, x, .8, -2.21, 0xaa1018); glow(carG, 0xfff0c8, 2.2, x, .8, 2.4, .8); }
+const beamTex = canvasTex(64, 128, (g, w, h) => { const im = g.createImageData(w, h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = 1 - y / h, half = .12 + .38 * v, e = clamp(1 - abs(x / w - .5) / half, 0, 1), a = e * (1 - v) * min(1, v * 8 + .25), i = (y * w + x) * 4; im.data[i] = 255; im.data[i + 1] = 240; im.data[i + 2] = 205; im.data[i + 3] = a * 200; } g.putImageData(im, 0, 0); });
+const beams = new THREE.Mesh(new THREE.PlaneGeometry(11, 20).rotateX(-PI / 2).rotateY(PI), offset(new THREE.MeshBasicMaterial({ map: beamTex, transparent: true, opacity: .7, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }), -8)); beams.position.set(0, .14, 12); carG.add(beams);
+
+/* marker: a tall beam of light and a pulsing ring */
+const markerG = new THREE.Group(); scene.add(markerG);
+const MINT = 0x57f0c5, beamGrad = canvasTex(4, 128, (g, w, h) => { const l = g.createLinearGradient(0, 0, 0, h); l.addColorStop(0, 'rgba(255,255,255,0)'); l.addColorStop(1, 'rgba(255,255,255,.75)'); g.fillStyle = l; g.fillRect(0, 0, w, h); });
+const addMat = (o) => new THREE.MeshBasicMaterial({ color: MINT, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide, ...o });
+markerG.add(new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 90, 20, 1, true).translate(0, 49, 0), addMat({ map: beamGrad, opacity: .42 })));
+const ring = new THREE.Mesh(new THREE.RingGeometry(.94, 1, 64).rotateX(-PI / 2), addMat({ opacity: .9 })); ring.position.y = .25; markerG.add(ring);
+/* guide arrow that floats over the vehicle and points along the route */
+const arrow = new THREE.Mesh((() => { const s = new THREE.Shape(); [[0, 1.1], [.75, -.5], [0, -.1], [-.75, -.5]].forEach((p, i) => i ? s.lineTo(...p) : s.moveTo(...p)); return new THREE.ExtrudeGeometry(s, { depth: .22, bevelEnabled: false }).rotateX(PI / 2); })(), new THREE.MeshBasicMaterial({ color: MINT, fog: false })); scene.add(arrow);
+
+/* wake: a pool of soft foam patches */
+const FOAM = 480, foam = Array.from({ length: FOAM }, () => ({ age: 9, life: 1, x: 0, z: 0, vx: 0, vz: 0, s: 1, p: 0 })); let foamNext = 0;
+const foamMesh = new THREE.InstancedMesh(flat, new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }), FOAM);
+foamMesh.frustumCulled = false; foamMesh.renderOrder = 2; scene.add(foamMesh);
+for (let i = 0; i < FOAM; i++) { foamMesh.setMatrixAt(i, new THREE.Matrix4().makeScale(0, 0, 0)); foamMesh.setColorAt(i, tint.setHex(0)); }
+const foamTex = canvasTex(128, 128, g => { for (let i = 0; i < 420; i++) { const a = rnd() * 2 * PI, d = rnd() * 56, v = (1 - d / 58) * .5; g.fillStyle = `rgba(255,255,255,${v})`; g.beginPath(); g.arc(64 + sin(a) * d, 64 + cos(a) * d, 1.5 + rnd() * 5, 0, 7); g.fill(); } });
+foamMesh.material.map = foamTex;
+const puff = (x, z, vx, vz, s, life, p) => { const f = foam[foamNext = (foamNext + 1) % FOAM]; f.age = 0; f.life = life; f.x = x; f.z = z; f.vx = vx; f.vz = vz; f.s = s; f.p = p; };
+const splash = (x, z, n = 14) => { for (let i = 0; i < n; i++) { const a = i / n * 2 * PI; puff(x, z, sin(a) * 3, cos(a) * 3, 2, 1.3, .7); } };
+
+/* ============================================================================
+   Game state
+   ========================================================================== */
+const game = { money: 0, heat: 0, name: 0,                // money, Heat and Name live here
+  phase: 'start', step: 1, time: 0, crashes: 0, loaded: false, load: 0, chaseT: 0, contact: false, lost: false, clearT: 0, wait: 0, choice: null };
+const body = o => ({ x: 0, z: 0, h: 0, vx: 0, vz: 0, w: 0, y: 0, pitch: 0, roll: 0, cool: 0, wake: 0, px: 0, pz: 0, ph: 0, sink: 0, safe: null, safeT: 0, steer: 0, ...o });
+const boat = body(), car = body(), walker = body({ y: LAND_Y }), police = [body({ on: false }), body({ on: false })];
+const player = { mode: 'foot' };
+const me = () => player.mode === 'boat' ? boat : player.mode === 'car' ? car : walker;
+const speedOf = b => hypot(b.vx, b.vz);
+const put = (b, x, z, h) => { Object.assign(b, { x, z, h, vx: 0, vz: 0, w: 0, steer: 0, sink: 0, px: x, pz: z, ph: h, cool: 0, safe: [x, z] }); if (b !== boat && !police.includes(b)) b.y = LAND_Y; };
+const dist = (b, p) => hypot(b.x - p[0], b.z - p[1]);
+
+const routeHeading = (b, kind, target, fallback) => {
+  const cost = kind === 'water' ? waterCost : landCost, path = trace(fieldTo(kind, target), cost, b.x, b.z, 5);
+  return path.length ? headingTo(path[path.length - 1][0] - b.x, path[path.length - 1][1] - b.z) : fallback;
+};
+
+/* ---------- input ---------- */
+const keys = new Set(); let ePress = false;
+const HELD = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', ShiftLeft: 'run', ShiftRight: 'run', KeyE: 'e' };
+addEventListener('keydown', ev => {
+  if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+  const onButton = ev.target instanceof HTMLButtonElement;
+  if (ev.code.startsWith('Arrow') || (ev.code === 'Space' && !onButton)) ev.preventDefault();
+  if (HELD[ev.code]) keys.add(HELD[ev.code]);
+  if (ev.repeat) return;
+  if (ev.code === 'KeyE') ePress = true;
+  if (ev.code === 'KeyM') toggleMute();
+  if (game.phase === 'play' && ev.code === 'KeyR') resetSpot();
+  if (ev.code === 'KeyN') skip();
+  const d = /^(?:Digit|Numpad)([123])$/.exec(ev.code); if (d && game.phase === 'choice') choose(d[1] - 1);
+});
+addEventListener('keyup', ev => { if (HELD[ev.code]) keys.delete(HELD[ev.code]); });
+const letGo = () => { keys.clear(); ePress = false; drag = null; };
+addEventListener('blur', letGo); document.addEventListener('visibilitychange', () => { if (document.hidden) letGo(); });
+let drag = null;
+view.addEventListener('pointerdown', ev => { drag = [ev.clientX, ev.clientY]; try { view.setPointerCapture(ev.pointerId); } catch {} });
+view.addEventListener('pointermove', ev => { if (!drag) return; const dx = ev.clientX - drag[0], dy = ev.clientY - drag[1]; drag = [ev.clientX, ev.clientY];
+  cam.idle = 0; cam.offP = clamp(cam.offP + dy * .004, -.24, .85); if (player.mode === 'foot') cam.yaw = wrap(cam.yaw - dx * .005); else cam.offY = clamp(cam.offY - dx * .005, -PI, PI); });
+for (const t of ['pointerup', 'pointercancel']) view.addEventListener(t, () => drag = null);
+
+/* ============================================================================
+   Movement
+   ========================================================================== */
+const crash = (b, nx, nz, off) => {                       // returns true when it counts as a crash
+  const vn = b.vx * nx + b.vz * nz, C = TUNING.crash;
+  const away = wrap(headingTo(nx, nz) - b.h);              // nose against a wall: swing along it, so nobody stays pinned
+  if (abs(away) > 1.75) b.h = wrap(b.h + (away < 0 ? -1 : 1) * C.swing * STEP);
+  if (vn >= 0) return false;
+  if (-vn < C.minImpact || b.cool > 0) { b.vx -= vn * nx * 1.1; b.vz -= vn * nz * 1.1; return false; }
+  b.vx = (b.vx - 2 * vn * nx) * C.speedKept; b.vz = (b.vz - 2 * vn * nz) * C.speedKept;
+  const out = b.vx * nx + b.vz * nz; if (out < 2) { b.vx += nx * (2 - out); b.vz += nz * (2 - out); }
+  b.w += clamp((nx * cos(b.h) - nz * sin(b.h)) * off * min(-vn, 12) * .06, -1.4, 1.4);
+  b.cool = C.gap; return true;
+};
+const collide = (b, offs, r, polys, boxes) => {
+  let fx = 0, fz = 0, fo = 0, deep = 0;
+  for (let it = 0; it < 4; it++) {
+    let d = 0, nx = 0, nz = 0, no = 0; const s = sin(b.h), c = cos(b.h);
+    for (const o of offs) { const x = b.x + s * o, z = b.z + c * o;
+      for (const p of polys) if (hitPoly(p, x, z, r) && hit.d > d) { d = hit.d; nx = hit.x; nz = hit.z; no = o; }
+      for (const q of boxes) if (hitBox(q, x, z, r) && hit.d > d) { d = hit.d; nx = hit.x; nz = hit.z; no = o; } }
+    if (!d) break;
+    b.x += nx * (d + .01); b.z += nz * (d + .01); if (d > deep) { deep = d; fx = nx; fz = nz; fo = no; }
+  }
+  return deep > 0 && crash(b, fx, fz, fo);
+};
+const HULL = [2.7, 1.35, 0, -1.35, -2.7], HULL_R = 1.3, CAR = [1.25, 0, -1.25], CAR_R = 1.02;   // circles along each vehicle
+
+function driveBoat(b, throttle, steer, T, dt, limit = T.top) {
+  const s = sin(b.h), c = cos(b.h);
+  let u = b.vx * s + b.vz * c, r = -b.vx * c + b.vz * s;           // forward and sideways speed
+  if (throttle > 0) { const a = T.top / T.accelTime * 1.277 * (1 - .4 * clamp(u / T.top, 0, 1)); if (u < limit) u = min(limit, u + a * throttle * dt); else u -= 3 * dt; }
+  else if (throttle < 0) u = u > .2 ? max(0, u - T.brake * dt) : max(-T.reverse, u - 2.6 * dt);
+  else { u *= exp(-T.coast * dt); u -= clamp(u, -.35 * dt, .35 * dt); }
+  r *= exp(-T.grip * dt); u -= Math.sign(u) * min(abs(u), abs(r) * .16 * dt);
+  const grip = max(clamp(abs(u) / 6, 0, 1), throttle > 0 ? .4 : 0) * (1 - .18 * clamp(abs(u) / T.top, 0, 1));
+  b.w += (steer * T.turn * grip * (u < -.3 ? -1 : 1) - b.w) * ease(T.turnEase, dt);
+  b.vx = s * u - c * r; b.vz = c * u + s * r;
+  const v = hypot(b.vx, b.vz); if (v > T.top) { b.vx *= T.top / v; b.vz *= T.top / v; }
+  // turn back gently at the edge of the map
+  const m = 24, ex = b.x > EDGE_X - m ? (EDGE_X - m - b.x) / m : b.x < m - EDGE_X ? (m - EDGE_X - b.x) / m : 0, ez = b.z > EDGE_Z - m ? (EDGE_Z - m - b.z) / m : b.z < m - EDGE_Z ? (m - EDGE_Z - b.z) / m : 0;
+  if (ex || ez) { b.vx += ex * 19 * dt; b.vz += ez * 19 * dt; if (b.vx * ex + b.vz * ez < 0 || u > 2) b.h += clamp(wrap(headingTo(ex, ez) - b.h), -1, 1) * 1.5 * hypot(ex, ez) * dt; }
+  b.h = wrap(b.h + b.w * dt); b.x = clamp(b.x + b.vx * dt, 2 - EDGE_X, EDGE_X - 2); b.z = clamp(b.z + b.vz * dt, 2 - EDGE_Z, EDGE_Z - 2); b.cool = max(0, b.cool - dt);
+  b.pitch += (-T.noseLift * clamp(u / T.top, 0, 1) - (throttle > 0 ? .05 * (1 - clamp(u / T.top, 0, 1)) : 0) - b.pitch) * ease(2.5, dt);
+  b.roll += (-b.w * T.bank * clamp(abs(u) / 10, 0, 1) - b.roll) * ease(4, dt);
+  b.wake += v * dt;
+  if (b.wake > 1.1 && v > 1.5) { b.wake = 0; const k = v / T.top; for (const q of [-1, 1]) puff(b.x - s * 3.6 - c * q * 1.1, b.z - c * 3.6 + s * q * 1.1, -c * q * (1 + 2 * k), s * q * (1 + 2 * k), 1.1 + .9 * k, 1.6 + 1.6 * k, .2 + .32 * k); }
+  return collide(b, HULL, HULL_R, lands, boatBoxes);
+}
+
+function driveCar(dt, throttle, steer) {
+  const b = car, T = TUNING.car; b.cool = max(0, b.cool - dt);
+  if (b.sink > 0) { b.sink -= dt; b.y -= 2.4 * dt; b.vx *= .95; b.vz *= .95; b.x += b.vx * dt; b.z += b.vz * dt;
+    if (b.sink <= 0) { const [x, z] = nearestQuay(b.x, b.z, 3.2); put(b, x, z, 0); b.h = b.ph = routeHeading(b, 'land', P.yardStop, 0); cam.snap = true; } return; }
+  const s = sin(b.h), c = cos(b.h); let u = b.vx * s + b.vz * c, r = -b.vx * c + b.vz * s;
+  if (throttle > 0) u = u < 0 ? u + T.brake * dt : min(T.top, u + T.top / T.accelTime * 1.277 * (1 - .4 * u / T.top) * dt);
+  else if (throttle < 0) u = u > .2 ? max(0, u - T.brake * dt) : max(-T.reverse, u - 7 * dt);
+  else { u *= exp(-T.coast * dt); u -= clamp(u, -1.2 * dt, 1.2 * dt); }
+  r *= exp(-T.grip * dt); b.steer += (steer - b.steer) * ease(9, dt);
+  const lim = min(T.turn, T.sideForce / max(1, abs(u))); b.w = clamp(u * Math.tan(b.steer * .6) / T.wheelbase, -lim, lim) + (b.cool > 0 ? b.w * .5 : 0);
+  b.vx = s * u - c * r; b.vz = c * u + s * r; b.h = wrap(b.h + b.w * dt);
+  b.x = clamp(b.x + b.vx * dt, 3 - EDGE_X, EDGE_X - 3); b.z = clamp(b.z + b.vz * dt, 3 - EDGE_Z, EDGE_Z - 3);
+  b.roll += (b.w * u * .0035 - b.roll) * ease(8, dt); b.pitch += (-throttle * .018 - b.pitch) * ease(6, dt);
+  const hard = collide(b, CAR, CAR_R, [], blocks);
+  if (!walkable(b.x, b.z)) { b.sink = 1; splash(b.x, b.z); thump(.5); } else if ((b.safeT += dt) > .5 && landClear(b.x, b.z, 3)) { b.safeT = 0; b.safe = [b.x, b.z]; }
+  return hard;
+}
+
+function walk(dt) {
+  const b = walker, T = TUNING.foot;
+  if (b.sink > 0) { b.sink -= dt; b.y -= 2.4 * dt; if (b.sink <= 0) { const [x, z] = nearestQuay(b.x, b.z, .9); put(b, x, z, b.h); cam.snap = true; } return; }
+  const f = keys.has('up') - keys.has('down'), r = keys.has('right') - keys.has('left');
+  b.vx = b.vz = 0;
+  if (f || r) {
+    const s = sin(cam.yaw), c = cos(cam.yaw), dx = s * f - c * r, dz = c * f + s * r, l = hypot(dx, dz), v = keys.has('run') ? T.run : T.walk;
+    b.vx = dx / l * v; b.vz = dz / l * v; b.h = wrap(b.h + wrap(headingTo(dx, dz) - b.h) * ease(T.turn, dt));
+    b.x += b.vx * dt; b.z += b.vz * dt;
+    for (let i = 0; i < 2; i++) { for (const q of blocks) if (hitBox(q, b.x, b.z, .42)) { b.x += hit.x * hit.d; b.z += hit.z * hit.d; }
+      const cs = sin(car.h), cc = cos(car.h); for (const o of CAR) { const ex = b.x - car.x - cs * o, ez = b.z - car.z - cc * o, e = hypot(ex, ez); if (e < 1.35 && e > 0) { b.x += ex / e * (1.35 - e); b.z += ez / e * (1.35 - e); } } }
+    b.x = clamp(b.x, 1 - EDGE_X, EDGE_X - 1); b.z = clamp(b.z, 1 - EDGE_Z, EDGE_Z - 1);
+  }
+  if (!walkable(b.x, b.z)) { b.sink = 1; splash(b.x, b.z, 8); thump(.25); } else if ((b.safeT += dt) > .4 && landClear(b.x, b.z, .9)) { b.safeT = 0; b.safe = [b.x, b.z]; }
+}
+
+/* ---------- police ---------- */
+const FEEL = [0, .22, -.22, .45, -.45, .75, -.75, 1.1, -1.1, 1.6, -1.6];
+const chaseField = new Float32Array(N); let chaseFieldT = 0;
+function drivePolice(p, i, dt) {
+  const T = TUNING.police, tgt = me(), dx = tgt.x - p.x, dz = tgt.z - p.z, d = hypot(dx, dz);
+  p.think -= dt;
+  if (p.think <= 0) {                                     // choose where to aim, 8 times a second
+    p.think = .125;
+    const lead = clamp(d / 30, 0, T.lead), ax = tgt.x + tgt.vx * lead, az = tgt.z + tgt.vz * lead;
+    if (game.lost) { const q = trace(fieldTo('water', P.policeA), waterCost, p.x, p.z, 4).pop() || P.policeA; p.tx = q[0]; p.tz = q[1]; }
+    else if (clearLine(p.x, p.z, ax, az, 2.4)) { p.tx = ax; p.tz = az; }
+    else if (clearLine(p.x, p.z, tgt.x, tgt.z, 2)) { p.tx = tgt.x; p.tz = tgt.z; }
+    else { const q = trace(chaseField, waterCost, p.x, p.z, 4).pop(); p.tx = q ? q[0] : tgt.x; p.tz = q ? q[1] : tgt.z; }
+    const want = headingTo(p.tx - p.x, p.tz - p.z), reach = hypot(p.tx - p.x, p.tz - p.z);
+    let best = -Infinity;
+    for (const f of FEEL) { let c = 12; for (const k of [7, 14, 23]) if (k < reach + 4) c = min(c, waterClear(p.x + sin(want + f) * k, p.z + cos(want + f) * k));
+      const score = min(c, 4) * 3 - abs(f) * 2.2 - abs(wrap(want + f - p.h)) * .4; if (score > best) { best = score; p.want = want + f; } }
+  }
+  const turn = wrap(p.want - p.h);
+  p.stuck = speedOf(p) < 1.2 && d > 10 ? p.stuck + dt : 0; if (p.stuck > 1.5) { p.back = 1.1; p.stuck = 0; }
+  let throttle = abs(turn) > 1.5 ? .5 : 1, steer = clamp(turn * 2.2, -1, 1), limit = T.top;
+  if (!game.lost && d < 14) limit = min(T.top, speedOf(tgt) + max(0, d - 4) * .9);     // settle alongside rather than overshoot
+  if (limit < 1) throttle = speedOf(p) > 1 ? -1 : 0;
+  if (game.lost) limit = 9;
+  if (p.back > 0) { p.back -= dt; throttle = -1; steer = -steer; }
+  driveBoat(p, throttle, steer, T, dt, limit);
+}
+function bump(a, b, share) {                              // two hulls touching; share = how much a gives way
+  let d = 0, nx = 0, nz = 0;
+  for (const i of HULL) for (const j of HULL) { const x = a.x + sin(a.h) * i - b.x - sin(b.h) * j, z = a.z + cos(a.h) * i - b.z - cos(b.h) * j, e = hypot(x, z), o = HULL_R * 2 - e; if (o > d && e > 0) { d = o; nx = x / e; nz = z / e; } }
+  if (!d) return;
+  a.x += nx * d * share; a.z += nz * d * share; b.x -= nx * d * (1 - share); b.z -= nz * d * (1 - share);
+  const vn = (a.vx - b.vx) * nx + (a.vz - b.vz) * nz; if (vn >= 0) return;
+  const j = -1.3 * vn; a.vx += nx * j * share; a.vz += nz * j * share; b.vx -= nx * j * (1 - share); b.vz -= nz * j * (1 - share);
+  if (-vn > 3) { thump(.5); cam.shake = .5; }
+}
+const spawnPolice = i => { const p = police[i], at = i ? P.policeB : P.policeA; put(p, ...at, headingTo(boat.x - at[0], boat.z - at[1])); Object.assign(p, { on: true, think: 0, want: p.h, stuck: 0, back: 0, close: 0, y: 0 }); };
+
+/* ============================================================================
+   The mission: Easy Money
+   ========================================================================== */
+const CHOICES = [
+  { label: 'Pay Saltmarsh', money: 0, heat: 0, name: 0, text: 'Saltmarsh owe you a favour. Heat stays low.' },
+  { label: 'Give it to Tess', money: 0, heat: 1, name: 0, text: 'Tess trusts you. Saltmarsh are asking questions.' },
+  { label: 'Keep it', money: 500, heat: 1, name: 1, text: "You're £500 up. Your Name is known, and so is your address." },
+];
+const say = text => { speechT = 5.5; $('speech').innerHTML = '<b>Danny:</b> '; $('speech').append(text); $('speech').hidden = false; };
+let speechT = 0;
+
+function reset() {
+  Object.assign(game, { money: 0, heat: 0, name: 0, step: 1, time: 0, crashes: 0, loaded: false, load: 0, chaseT: 0, contact: false, lost: false, clearT: 0, wait: 0, choice: null });
+  put(walker, ...P.playerStart, headingTo(P.danny[0] - P.playerStart[0], P.danny[1] - P.playerStart[1]));
+  put(boat, ...P.fastBoat, 0); boat.h = boat.ph = routeHeading(boat, 'water', P.deadWharf, .5);
+  put(car, ...P.car, PI); police.forEach(p => p.on = false); player.mode = 'foot'; boat.pitch = boat.roll = 0;
+  Object.assign(cam, { yaw: walker.h, offY: 0, offP: 0, snap: true }); speechT = 0; $('speech').hidden = true; letGo();
+}
+const setMode = m => { player.mode = m; cam.offY = cam.offP = 0; cam.yaw = me().h; cam.snap = true; };
+const talk = () => { game.step = 2; say('Quick one tonight. In, out, home for last orders.'); };
+const board = () => { setMode('boat'); if (game.step === 2) { game.step = 3; say("Mind the barges. They don't move for anyone."); } };
+const atWharf = () => { game.step = 4; game.load = 0; say("That's it. Lights off."); };
+const loaded = () => { game.step = 5; game.loaded = true; startChase(); };
+const startChase = () => { Object.assign(game, { chaseT: 0, contact: false, lost: false, clearT: 0 }); police[1].on = false; spawnPolice(0); say('Blue lights! Go, go, go!'); };
+const atPier = () => { game.step = 6; say("Take the motor. I'll catch you up."); };
+const atYard = () => { game.step = 7; game.phase = 'choice'; letGo(); };
+const choose = i => { if (game.phase !== 'choice') return; const c = CHOICES[i]; Object.assign(game, { choice: i, money: c.money, heat: c.heat, name: c.name, phase: 'end' }); };
+const nick = () => { game.phase = 'nicked'; game.wait = 2.2; thump(.8); };
+const restartChase = () => { put(boat, ...P.deadWharf, 0); boat.h = boat.ph = routeHeading(boat, 'water', P.canneryPier, .8); setMode('boat'); game.phase = 'play'; startChase(); };
+const MOOR = [P.fastBoat, P.deadWharf, P.canneryPier];       // the mooring spot for each pier, in the same order
+const pierNear = b => piers.find((p, i) => dist(b, MOOR[i]) < TUNING.mission.pierDist || boxDist(p, b.x, b.z) < TUNING.mission.pierDist * .7);
+const canLeaveBoat = () => speedOf(boat) < 3 && game.step !== 4 && !(game.step === 5 && !game.lost) && pierNear(boat);
+
+function useE() {
+  if (player.mode === 'foot') {
+    if (walker.sink > 0) return;
+    if (game.step === 1) { if (dist(walker, P.danny) < TUNING.mission.talk) talk(); }
+    else if (dist(walker, [boat.x, boat.z]) < TUNING.mission.board) board();
+    else if (dist(walker, [car.x, car.z]) < TUNING.mission.carDoor) setMode('car');
+  } else if (player.mode === 'boat') {
+    const p = canLeaveBoat(); if (!p) return;
+    boat.vx = boat.vz = 0; const h = walker.h;
+    put(walker, clamp(boat.x, p.x - p.hx + .9, p.x + p.hx - .9), clamp(boat.z, p.z - p.hz + .9, p.z + p.hz - .9), h);
+    walker.h = walker.ph = headingTo(p.x - walker.x || .01, p.z - walker.z); setMode('foot');
+  } else if (car.sink <= 0) {
+    for (const side of [1, -1, 2, -2]) { const x = car.x + (abs(side) > 1 ? sin(car.h) * 3 * side / 2 : cos(car.h) * 1.9 * side), z = car.z + (abs(side) > 1 ? cos(car.h) * 3 * side / 2 : -sin(car.h) * 1.9 * side);
+      if (landClear(x, z, .5)) { car.vx = car.vz = 0; put(walker, x, z, car.h); setMode('foot'); break; } }
+  }
+}
+function resetSpot() {
+  const b = me(), [x, z] = b.safe; put(b, x, z, b.h);
+  if (b === boat) { b.h = b.ph = routeHeading(b, 'water', game.step >= 5 ? P.canneryPier : P.deadWharf, b.h); cam.yaw = b.h; }
+  if (b === car) { b.h = b.ph = routeHeading(b, 'land', P.yardStop, b.h); cam.yaw = b.h; }
+  cam.offY = cam.offP = 0; cam.snap = true;
+}
+function skip() {                                         // N: jump to the next step, for testing
+  if (game.phase === 'choice') return choose(0);
+  if (game.phase !== 'play') return;
+  const s = game.step;
+  if (s === 1) { put(walker, -122, -368, 0); cam.yaw = 0; cam.snap = true; talk(); }
+  else if (s === 2) board();
+  else if (s === 3) { put(boat, ...P.deadWharf, boat.h); setMode('boat'); atWharf(); }
+  else if (s === 4) loaded();
+  else if (s === 5) { game.lost = true; police.forEach(p => p.on = false); put(boat, ...P.canneryPier, 0); setMode('boat'); atPier(); }
+  else if (s === 6) { put(car, ...P.yardStop, -PI / 2); setMode('car'); atYard(); }
+}
+
+function mission(dt) {
+  const M = TUNING.mission, T = TUNING.police, inBoat = player.mode === 'boat';
+  if (game.step === 3 && inBoat && dist(boat, P.deadWharf) < M.wharfDist && speedOf(boat) < M.wharfSpeed) atWharf();
+  else if (game.step === 4) {
+    const ready = inBoat && dist(boat, P.deadWharf) < M.wharfDist + 3 && speedOf(boat) < M.wharfSpeed;
+    if (ready && keys.has('e')) { if (!game.load) say("Don't ask what's in them."); game.load += dt; if (game.load >= M.loadTime) loaded(); } else game.load = 0;
+  } else if (game.step === 5) {
+    game.chaseT += dt;
+    if (!game.lost) {
+      if (!police[1].on && game.chaseT >= T.secondDelay) spawnPolice(1);
+      const d = policeDist();
+      if (d < T.loseDist) { game.contact = true; game.clearT = 0; }
+      else if (game.contact && police[1].on) { game.clearT += dt; if (game.clearT >= T.loseTime) game.lost = true; }
+      for (const p of police) if (p.on) { p.close = dist(me(), [p.x, p.z]) < T.catchDist ? p.close + dt : 0; if (p.close >= T.catchTime) return nick(); }
+    }
+    if (game.lost && inBoat && pierNear(boat) === piers[2] && speedOf(boat) < M.wharfSpeed) atPier();
+  } else if (game.step === 6 && player.mode === 'car' && car.sink <= 0 && dist(car, P.yardStop) < M.yardDist && speedOf(car) < M.yardSpeed) atYard();
+  if (game.lost) for (const p of police) if (p.on && dist(me(), [p.x, p.z]) > 230) p.on = false;
+}
+const policeDist = () => min(...police.map(p => p.on ? dist(me(), [p.x, p.z]) : Infinity));
+
+/* ============================================================================
+   Camera
+   ========================================================================== */
+const cam = { yaw: 0, offY: 0, offP: 0, idle: 9, clip: 1, snap: true, shake: 0, fx: 0, fy: 0, fz: 0, x: 0, y: 0, z: 0, p: [0, 0, 0, 0, 0, 0] };
+const rayBox = (b, ox, oy, oz, dx, dy, dz, pad) => {      // first hit along the ray as a fraction, or 1
+  const rx = ox - b.x, rz = oz - b.z, L = [rx * b.c - rz * b.s, oy, rx * b.s + rz * b.c], D = [dx * b.c - dz * b.s, dy, dx * b.s + dz * b.c];
+  const lo = [-b.hx - pad, -5, -b.hz - pad], hi = [b.hx + pad, b.h + pad, b.hz + pad]; let t0 = 0, t1 = 1;
+  for (let i = 0; i < 3; i++) { if (abs(D[i]) < 1e-9) { if (L[i] < lo[i] || L[i] > hi[i]) return 1; continue; }
+    let a = (lo[i] - L[i]) / D[i], c = (hi[i] - L[i]) / D[i]; if (a > c) [a, c] = [c, a]; t0 = max(t0, a); t1 = min(t1, c); if (t0 > t1) return 1; }
+  return t0;
+};
+const camBlocks = [...blocks, ...barges];
+function stepCamera(dt) {
+  const C = TUNING.camera, b = me(), foot = player.mode === 'foot'; cam.p = [cam.x, cam.y, cam.z, cam.fx, cam.fy, cam.fz];
+  cam.idle = drag ? 0 : cam.idle + dt;
+  if (foot) { if (cam.idle > 1.2 && speedOf(b) > .5) cam.yaw = wrap(cam.yaw + sin(wrap(b.h - cam.yaw)) * C.followFoot * dt); }
+  else { cam.yaw = wrap(cam.yaw + wrap(b.h - cam.yaw) * ease(player.mode === 'boat' ? C.followBoat : C.followCar, dt)); if (cam.idle > .9) { cam.offY *= exp(-2.5 * dt); cam.offP *= exp(-2.5 * dt); } }
+  const gy = player.mode === 'boat' ? .5 : max(b.y, 0), k = cam.snap ? 1 : ease(16, dt);
+  cam.fx += (b.x - cam.fx) * k; cam.fz += (b.z - cam.fz) * k; cam.fy += (gy + 1.5 - cam.fy) * k;
+  const D = hypot(C.back, C.up - 1.5), el = clamp(atan2(C.up - 1.5, C.back) + cam.offP, .03, 1.25), yaw = cam.yaw + cam.offY;
+  const dx = -sin(yaw) * cos(el) * D, dy = sin(el) * D, dz = -cos(yaw) * cos(el) * D;
+  let t = 1; for (const q of camBlocks) { if (abs(q.x - cam.fx) > q.R + 12 || abs(q.z - cam.fz) > q.R + 12) continue; t = min(t, rayBox(q, cam.fx, cam.fy, cam.fz, dx, dy, dz, .7)); }
+  cam.clip = cam.snap ? t : min(t, cam.clip + dt * 1.2); const q = max(.05, cam.clip);
+  cam.x = cam.fx + dx * q; cam.z = cam.fz + dz * q; cam.y = max(cam.fy + dy * q, walkable(cam.x, cam.z) ? LAND_Y + .6 : .8);
+  if (cam.snap) { cam.p = [cam.x, cam.y, cam.z, cam.fx, cam.fy, cam.fz]; cam.snap = false; }
+  cam.shake = max(0, cam.shake - dt * 1.6);
+}
+
+/* ============================================================================
+   One fixed step of 1/60 second
+   ========================================================================== */
+const STEP = 1 / 60;
+let pinned = 0;
+function step() {
+  const dt = STEP;
+  for (const b of [boat, car, walker, ...police]) { b.px = b.x; b.pz = b.z; b.ph = b.h; }
+  for (const f of foam) if (f.age < f.life) { f.age += dt; f.x += f.vx * dt; f.z += f.vz * dt; f.vx *= .985; f.vz *= .985; }
+  if (speechT > 0 && (speechT -= dt) <= 0) $('speech').hidden = true;
+  if (game.phase === 'nicked' && (game.wait -= dt) <= 0) restartChase();
+  if (game.phase === 'play') {
+    game.time += dt;
+    if (ePress) useE();
+    const up = keys.has('up') - keys.has('down'), turn = keys.has('left') - keys.has('right'), m = player.mode;
+    const moored = m !== 'boat' || (game.step === 4 && keys.has('e')) || (game.step === 6 && !up);
+    if (moored) { boat.vx *= .96; boat.vz *= .96; }
+    if (driveBoat(boat, m === 'boat' ? up : 0, m === 'boat' ? turn : 0, TUNING.boat, dt) && m === 'boat') bang();
+    if ((boat.safeT += dt) > .5 && waterClear(boat.x, boat.z) > 6) { boat.safeT = 0; boat.safe = [boat.x, boat.z]; }
+    if (driveCar(dt, m === 'car' ? up : 0, m === 'car' ? turn : 0) && m === 'car') bang();
+    if (m === 'foot') walk(dt);
+    pinned = m !== 'foot' && up > 0 && speedOf(me()) < 1 ? pinned + dt : 0;      // holding W but going nowhere
+    if (police.some(p => p.on) && (chaseFieldT -= dt) <= 0) { chaseFieldT = .5; buildField(waterCost, me().x, me().z, chaseField); }
+    police.forEach((p, i) => { if (p.on) drivePolice(p, i, dt); });
+    if (police[0].on && police[1].on) bump(police[0], police[1], .5);
+    for (const p of police) if (p.on) bump(boat, p, .4);
+    mission(dt);
+  }
+  ePress = false;
+  stepCamera(dt);
+}
+const bang = () => { game.crashes++; cam.shake = calm ? 0 : .8; thump(.9); };
+
+/* ============================================================================
+   Sound, all made in code
+   ========================================================================== */
+let audio = null, muted = false;
+const startAudio = () => { if (audio) return; try {
+  const a = new (window.AudioContext || window.webkitAudioContext)(), out = a.createGain(); out.gain.value = .5; out.connect(a.destination);
+  const e1 = a.createOscillator(), e2 = a.createOscillator(), lp = a.createBiquadFilter(), eg = a.createGain(), s = a.createOscillator(), sg = a.createGain(), sl = a.createBiquadFilter();
+  e1.type = 'sawtooth'; e2.type = 'square'; lp.type = 'lowpass'; lp.frequency.value = 260; eg.gain.value = 0; e1.connect(lp); e2.connect(lp); lp.connect(eg).connect(out);
+  s.type = 'triangle'; sl.type = 'lowpass'; sl.frequency.value = 1400; sg.gain.value = 0; s.connect(sl).connect(sg).connect(out); e1.start(); e2.start(); s.start();
+  const nb = a.createBuffer(1, a.sampleRate * .4, a.sampleRate), d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 3;
+  audio = { a, out, e1, e2, lp, eg, s, sg, nb }; } catch { audio = null; } };
+function toggleMute() { muted = !muted; if (audio) audio.out.gain.value = muted ? 0 : .5; }
+function thump(v) { if (!audio) return; const n = audio.a.createBufferSource(), f = audio.a.createBiquadFilter(), g = audio.a.createGain(); n.buffer = audio.nb; f.type = 'lowpass'; f.frequency.value = 420; g.gain.value = v; n.connect(f).connect(g).connect(audio.out); n.start(); }
+function updateAudio() {
+  if (!audio) return; const now = audio.a.currentTime, on = game.phase === 'play' && player.mode !== 'foot', v = speedOf(me()), base = player.mode === 'car' ? 52 : 38, f = base + v * (player.mode === 'car' ? 5 : 3.6) + (keys.has('up') ? 8 : 0);
+  audio.e1.frequency.setTargetAtTime(f, now, .08); audio.e2.frequency.setTargetAtTime(f * .503, now, .08); audio.lp.frequency.setTargetAtTime(200 + v * 22, now, .1); audio.eg.gain.setTargetAtTime(on ? .13 + v * .004 : 0, now, .1);
+  const d = policeDist(); audio.s.frequency.setTargetAtTime(now % 1.1 < .55 ? 690 : 920, now, .02); audio.sg.gain.setTargetAtTime(game.phase === 'play' && !game.lost && d < 400 ? .16 * clamp(1 - d / 330, .05, 1) : 0, now, .1);
+}
+
+/* ============================================================================
+   Screen
+   ========================================================================== */
+const TXT = { foot: 'W A S D walk · Shift run · drag the mouse to look · R reset', boat: 'W go · S brake or reverse · A D steer · R reset', car: 'W go · S brake or reverse · A D steer · E get out · R reset' };
+function objective() {                                    // [title, detail, target point, route kind, prompt, bar 0 to 1, bar is bad]
+  const s = game.step, m = player.mode, B = [boat.x, boat.z], C = [car.x, car.z], nearBoat = m === 'foot' && dist(walker, B) < TUNING.mission.board, nearCar = m === 'foot' && dist(walker, C) < TUNING.mission.carDoor;
+  const other = nearBoat && s > 1 ? 'Board the boat' : nearCar ? 'Get in the car' : null;
+  if (s === 1) return ['Meet Danny on the quay', 'He is in the orange jacket.', P.danny, null, dist(walker, P.danny) < TUNING.mission.talk ? 'Talk to Danny' : null];
+  if (s === 2) return ['Board the fast boat', 'Walk to the end of the pier.', B, null, other];
+  if (s < 6 && m !== 'boat') return ['Get back in the boat', '', B, 'land', other];
+  const leave = canLeaveBoat() ? 'Get out' : null;
+  if (s === 3) { const d = dist(boat, P.deadWharf); return ['Take the boat to the dead wharf', d < 90 ? 'Slow down and stop at the marker.' : 'Follow the river south. Dodge the barges.', P.deadWharf, 'water', d > 60 ? leave : null]; }
+  if (s === 4) { const ok = dist(boat, P.deadWharf) < TUNING.mission.wharfDist + 3; return ['Load the crates', ok ? 'Hold E until the bar is full.' : 'Get back to the marker.', P.deadWharf, 'water', ok ? 'Hold to load' : null, game.load / TUNING.mission.loadTime]; }
+  if (s === 5 && !game.lost) {
+    const d = policeDist(), close = max(...police.map(p => p.on ? p.close : 0)) / TUNING.police.catchTime;
+    if (close > 0) return ['Lose the police', 'They are on you. Get away!', P.canneryPier, 'water', null, close, true];
+    if (game.clearT > 0) return ['Lose the police', 'Keep clear. Nearly lost them.', P.canneryPier, 'water', null, game.clearT / TUNING.police.loseTime];
+    return ['Lose the police', `Get ${TUNING.police.loseDist} m away and stay away. Nearest: ${Math.round(d)} m.`, P.canneryPier, 'water', null, 0];
+  }
+  if (s === 5) return ['Stop at Cannery Warf Pier', "You've lost them. Pull up at the marker.", P.canneryPier, 'water', null];
+  if (m === 'boat') return ['Get out at the pier', leave ? '' : 'Stop next to the pier first.', P.canneryPier, 'water', leave];
+  if (m === 'foot') return ['Get in the car', 'It is the yellow one, on the road.', C, 'land', other && !nearCar ? null : other];
+  const d = dist(car, P.yardStop); return ["Drive to Tess's boatyard", d < 60 ? 'Stop at the marker.' : 'Over the bridge, then follow the road.', P.yardStop, 'land', null];
+}
+const set = (el, text) => { if (el.textContent !== text) el.textContent = text; };
+let route = [], routeT = 0;
+const proj = new THREE.Vector3();
+function updateHud(dt) {
+  const playing = game.phase !== 'start' && game.phase !== 'end'; $('hud').hidden = !playing;
+  $('start').hidden = game.phase !== 'start'; $('nicked').hidden = game.phase !== 'nicked';
+  for (const id of ['choice', 'end']) if ($(id).hidden === (game.phase === id)) { $(id).hidden = game.phase !== id;
+    if (id === 'choice' && game.phase === id) $('options').querySelector('button').focus({ preventScroll: true });
+    if (id === 'end' && game.phase === id) { const c = CHOICES[game.choice], t = Math.round(game.time); set($('result'), c.text); set($('eTime'), `${floor(t / 60)} min ${String(t % 60).padStart(2, '0')} s`); set($('eCrash'), String(game.crashes)); set($('eMoney'), '£' + game.money); $('again').focus({ preventScroll: true }); } }
+  const [title, detail, target, kind, prompt, bar, bad] = objective(), b = me();
+  set($('stepno'), game.step < 7 ? `Easy Money, step ${game.step} of 6` : 'Easy Money'); set($('goal'), game.step === 7 ? "Tess's boatyard" : title); set($('sub'), game.step === 7 ? '' : pinned > 1.5 ? 'Stuck? Hold S to back out, or press R.' : detail);
+  $('bar').hidden = bar === undefined; if (bar !== undefined) { $('bar').className = bad ? 'bad' : ''; $('bar').firstChild.style.width = clamp(bar, 0, 1) * 100 + '%'; }
+  const showP = prompt && game.phase === 'play'; $('prompt').hidden = !showP; if (showP && $('prompt').dataset.t !== prompt) { $('prompt').dataset.t = prompt; $('prompt').innerHTML = '<kbd>E</kbd>'; $('prompt').append(prompt); }
+  set($('keys'), TXT[player.mode]); set($('speed').firstChild, String(Math.round(speedOf(b) * 2.237))); set($('money'), '£' + game.money);
+  const d = policeDist(); $('edge').style.opacity = game.phase === 'play' && !game.lost && d < 90 ? clamp((100 - d) / 75, .12, 1) * (calm ? .7 : .75 + .25 * sin(clock * 9)) : 0;
+
+  // route for the map and the guide arrow
+  if ((routeT -= dt) <= 0) { routeT = .2; const far = dist(b, target) > 45;
+    route = kind && far ? trace(target === P.canneryPier || target === P.deadWharf || target === P.yardStop ? fieldTo(kind, target) : buildField(landCost, ...target), kind === 'water' ? waterCost : landCost, b.x, b.z, 160) : []; }
+  const ahead = route[min(route.length - 1, player.mode === 'foot' ? 2 : 7)] || target, ax = ahead[0] - b.x, az = ahead[1] - b.z;
+  arrow.visible = markerG.visible = game.phase === 'play' || game.phase === 'nicked'; if (dist(b, target) < 14) arrow.visible = false;
+  arrow.rotation.y = headingTo(ax, az); arrow.position.set(lerp(b.px, b.x, alpha), (player.mode === 'foot' ? 3.9 : 3.7) + (calm ? 0 : sin(clock * 3) * .08) + (player.mode === 'car' ? .4 : 0), lerp(b.pz, b.z, alpha));
+  const dry = walkable(...target); markerG.position.set(target[0], dry ? LAND_Y : 0, target[1]); ring.scale.setScalar((target === P.deadWharf ? 9 : target === P.yardStop ? 7 : target === P.canneryPier ? 7 : 2.2) * (1 + .06 * sin(clock * 4)));
+
+  // floating distance label, pinned to the screen edge when the marker is out of view
+  const tag = $('tag'); tag.hidden = !markerG.visible; if (markerG.visible) {
+    proj.set(target[0], 5, target[1]).project(camera); const W = innerWidth, H = innerHeight, behind = proj.z > 1; let x = proj.x * (behind ? -1 : 1), y = behind ? -1 : proj.y; const k = max(abs(x) / .9, 1); if (behind) x = x >= 0 ? .9 : -.9; else if (k > 1) { x /= k; }
+    y = clamp(y, behind || k > 1 ? .1 : -.25, .58); tag.style.transform = `translate(${(x + 1) / 2 * W}px,${(1 - y) / 2 * H}px) translate(-50%,-100%)`;
+    set(tag.firstChild, `${Math.round(dist(b, target))} m`); tag.lastChild.style.transform = behind || k > 1 ? `rotate(${x > 0 ? -90 : 90}deg)` : ''; }
+  drawMap(target);
+}
+
+/* ---------- small map ---------- */
+const mapC = $('map'), mg = mapC.getContext('2d'), MW = 210, MH = 236, MS = .46;
+const chart = document.createElement('canvas'); chart.width = 1400; chart.height = 1720;
+{
+  const g = chart.getContext('2d'); g.fillStyle = '#7fb0cc'; g.fillRect(0, 0, 1400, 1720); g.translate(700, 860);
+  const poly = (pts, c) => { g.fillStyle = c; g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.closePath(); g.fill(); };
+  lands.forEach(l => poly(l.pts.map(push), '#e6dcc2')); poly(MAP.basin, '#7fb0cc');
+  buildings.forEach(b => { g.fillStyle = b.type === 'tower' ? '#56657c' : b.type === 'boatyard' ? '#3f6f8c' : '#cbbd9a'; g.fillRect(b.box.x - b.w / 2, b.box.z - b.d / 2, b.w, b.d); });
+  g.fillStyle = '#a8895f'; [...bridges, ...piers].forEach(b => g.fillRect(b.x - b.hx, b.z - b.hz, b.hx * 2, b.hz * 2));
+  g.strokeStyle = '#8b8a86'; g.lineWidth = 12; g.lineJoin = g.lineCap = 'round'; MAP.roads.forEach(r => { g.beginPath(); r.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.stroke(); });
+  MAP.barges.forEach(([x, z, t]) => { g.save(); g.translate(x, z); g.rotate(-t); g.fillStyle = '#8a4b22'; g.fillRect(-11, -4.5, 22, 9); g.restore(); });
+  g.fillStyle = '#2f6b57'; g.fillRect(P.houseboat[0] - 9, P.houseboat[1] - 2, 18, 4);
+}
+const ratio = min(devicePixelRatio || 1, 2); mapC.width = MW * ratio; mapC.height = MH * ratio;
+function drawMap(target) {
+  const b = me(), X = x => (x - b.x) * MS + MW / 2, Z = z => (z - b.z) * MS + MH / 2, dot = (x, z, r, c, edge) => { if (edge) { x = clamp(X(x), 9, MW - 9); z = clamp(Z(z), 9, MH - 9); } else { x = X(x); z = Z(z); } mg.fillStyle = c; mg.beginPath(); mg.arc(x, z, r, 0, 7); mg.fill(); mg.lineWidth = 1.5; mg.strokeStyle = '#14203c'; mg.stroke(); };
+  mg.setTransform(ratio, 0, 0, ratio, 0, 0); mg.drawImage(chart, X(-700), Z(-860), 1400 * MS, 1720 * MS);
+  if (route.length) { mg.strokeStyle = '#0c7a63'; mg.lineWidth = 2.5; mg.setLineDash([5, 4]); mg.beginPath(); mg.moveTo(MW / 2, MH / 2); route.forEach((p, i) => { if (i > 1) mg.lineTo(X(p[0]), Z(p[1])); }); mg.stroke(); mg.setLineDash([]); }
+  if (player.mode !== 'boat') dot(boat.x, boat.z, 3.5, '#c2383f'); if (player.mode !== 'car' && game.step >= 6) dot(car.x, car.z, 3.5, '#d8b43c');
+  dot(target[0], target[1], 6, '#19c79a', true);
+  for (const p of police) if (p.on) dot(p.x, p.z, 5, game.lost ? '#8894ad' : clock % .5 < .25 ? '#2b57ff' : '#ff3d55', !game.lost);
+  mg.save(); mg.translate(MW / 2, MH / 2); mg.rotate(PI - b.h); mg.fillStyle = '#14203c'; mg.strokeStyle = '#fff'; mg.lineWidth = 2; mg.beginPath(); mg.moveTo(0, -9); mg.lineTo(6.5, 7); mg.lineTo(0, 3.5); mg.lineTo(-6.5, 7); mg.closePath(); mg.stroke(); mg.fill(); mg.restore();
+}
+
+/* ============================================================================
+   Drawing one frame
+   ========================================================================== */
+let clock = 0, alpha = 1, stride = 0;
+const fm4 = new THREE.Matrix4();
+const pose = (g, b, y) => { g.position.set(lerp(b.px, b.x, alpha), y, lerp(b.pz, b.z, alpha)); g.rotation.set(b.pitch, b.ph + wrap(b.h - b.ph) * alpha, b.roll); };
+function draw(dt) {
+  clock += dt; water.material.uniforms.t.value = clock;
+  const swell = (b, k) => calm ? 0 : sin(clock * 1.5 + b.x * .07 + k) * .09 + sin(clock * 2.3 + b.z * .05) * .05;
+  pose(boatG, boat, .12 + swell(boat, 0) + .22 * clamp(speedOf(boat) / 20, 0, 1)); crates.visible = game.loaded; seatHero.visible = player.mode === 'boat'; seatDanny.visible = game.step > 2; boatG.userData.lamp.visible = game.step < 4;
+  pose(carG, car, car.y); wheels.forEach((w, i) => { w.rotation.y = i < 2 ? car.steer * .5 : 0; }); beams.visible = car.sink <= 0;
+  hero.visible = player.mode === 'foot'; pose(hero, walker, walker.y); const v = speedOf(walker); stride += v * dt * 2.3; hero.userData.swing(stride, v > .1 ? .35 + v * .07 : 0);
+  danny.visible = game.step < 3; danny.position.set(P.danny[0], LAND_Y, P.danny[1]); danny.rotation.y = headingTo(walker.x - P.danny[0], walker.z - P.danny[1]);
+  policeG.forEach((g, i) => { const p = police[i]; g.visible = p.on; const f = clock * 2.6 % 1 < .5, lit = p.on && !game.lost; policeL[i].intensity = lit ? 260 : 0; if (!p.on) return; pose(g, p, .12 + swell(p, i + 1) + .15 * speedOf(p) / 15); g.userData.lights[0].visible = lit && f; g.userData.lights[1].visible = lit && !f; });
+  beacon.visible = clock % 1.6 < .8;
+  for (let i = 0; i < FOAM; i++) { const f = foam[i], k = f.age / f.life; if (k >= 1 && f.p === 0) continue; if (k >= 1) { f.p = 0; fm4.makeScale(0, 0, 0); foamMesh.setMatrixAt(i, fm4); continue; }
+    const s = f.s * (1 + k * 2.2); fm4.makeScale(s, 1, s).setPosition(f.x, .09 + i * .00005, f.z); foamMesh.setMatrixAt(i, fm4); foamMesh.setColorAt(i, tint.setHex(0xcfe0f5).multiplyScalar(f.p * (1 - k) * min(1, k * 8 + .3))); }
+  foamMesh.instanceMatrix.needsUpdate = true; foamMesh.instanceColor.needsUpdate = true;
+  const q = cam.p, c = cam, j = c.shake * c.shake * .5, a = alpha, mx = lerp(q[0], c.x, a), my = lerp(q[1], c.y, a), mz = lerp(q[2], c.z, a), fx = lerp(q[3], c.fx, a), fy = lerp(q[4], c.fy, a), fz = lerp(q[5], c.fz, a);
+  camera.position.set(mx + sin(clock * 61) * j, my + sin(clock * 53) * j, mz + sin(clock * 47) * j); camera.lookAt(fx, fy + .35, fz);
+  const fast = player.mode === 'foot' ? 0 : clamp(speedOf(me()) / 22, 0, 1), fov = lerp(TUNING.camera.fov, TUNING.camera.fovFast, fast); if (abs(camera.fov - fov) > .05) { camera.fov += (fov - camera.fov) * ease(4, dt); camera.updateProjectionMatrix(); }
+  sky.position.set(mx, 0, mz); moon.target.position.set(fx, 0, fz); moon.position.copy(moon.target.position).addScaledVector(MOON, 120);
+  camera.updateMatrixWorld(); updateHud(dt); updateAudio(); renderer.render(scene, camera);
+}
+
+/* ---------- start ---------- */
+CHOICES.forEach((c, i) => { const b = document.createElement('button'); b.innerHTML = `<kbd>${i + 1}</kbd>`; b.append(c.label); b.onclick = () => choose(i); $('options').append(b); });
+$('go').onclick = () => { startAudio(); reset(); game.phase = 'play'; $('go').blur(); };
+$('again').onclick = () => { reset(); game.phase = 'play'; $('again').blur(); };
+reset(); renderer.compile(scene, camera); $('fail').hidden = true; $('start').hidden = false; $('go').focus({ preventScroll: true });
+let last = performance.now(), acc = 0, held = false;
+const frame = now => {
+  requestAnimationFrame(frame); if (held) return;
+  const dt = clamp((now - last) / 1000, 0, .1); last = now; acc += dt;
+  while (acc >= STEP) { step(); acc -= STEP; }
+  alpha = acc / STEP; draw(dt);
+};
+requestAnimationFrame(frame);
+
+// For automated tests only: read the state, or run the game faster than real time.
+window.KA = { TUNING, MAP, game, player, boat, car, walker, police, cam, buildings, blocks, barges, bridges, piers, me, step, draw, walkable, waterClear, landClear, boxDist, shorePts, roadPts, speedOf, policeDist, renderer, scene, camera,
+  route: () => { routeT = 0; updateHud(0); return route; }, hold: v => { held = v; last = performance.now(); acc = 0; } };
+}
+</script>
+</body>
+</html>
